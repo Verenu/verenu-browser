@@ -7,11 +7,19 @@ port.onMessage.addListener(({ origin, top }) => {
   $('origin').textContent = short(origin);
   $('top').textContent = short(top);
   $('inside').hidden = origin === top;
-  // The second click of a double click in the page must not land on "Allow".
-  setTimeout(() => {
-    $('yes').disabled = $('no').disabled = false;
-  }, 700);
+  arm();
 });
+let timer = 0;
+/** A click meant for the page must not land on "Allow", neither when this window opens nor when it comes back. */
+function arm() {
+  clearTimeout(timer);
+  $('yes').disabled = $('no').disabled = true;
+  timer = setTimeout(() => {
+    $('yes').disabled = $('no').disabled = !$('origin').textContent;
+  }, 700);
+}
+addEventListener('focus', arm);
+addEventListener('blur', arm);
 $('yes').addEventListener('click', () => port.postMessage({ decision: 'on' }));
 $('no').addEventListener('click', () => port.postMessage({ decision: 'off' }));
 setInterval(() => port.postMessage({}), 20_000);

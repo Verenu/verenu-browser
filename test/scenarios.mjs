@@ -1,7 +1,7 @@
 // Behaviour around the insertion: connection trouble, permission, hostile pages, our own windows.
 import { renameSync } from 'node:fs';
 import { EXTENSION_URL, sleep, until } from './harness.mjs';
-import { approach, dictate, frameWith, open, pill, point, press, recording, site, text } from './patterns.mjs';
+import { approach, dictate, frameWith, open, PATTERNS, pill, point, press, recording, site, text } from './patterns.mjs';
 
 /** `last` runs after everything else, because it ends the extension. @type {Array<{group: string, name: string, run: (t: any) => Promise<unknown>, last?: boolean}>} */
 export const SCENARIOS = [];
@@ -123,7 +123,9 @@ group = 'Recording';
 test('Enter and Space on the button', async (t) => {
   for (const key of ['Enter', ' ']) {
     await go(t, 'field?textarea');
-    await (await frameWith(t.page, 'parts')).evaluate(() => window.parts.mic.focus());
+    await t.page.mouse.click(...await point(t.page, 'box'));
+    await t.page.keyboard.press('Tab');
+    await t.page.evaluate(() => { window.site.events.length = 0; });
     await until(() => t.browser.ops().includes('ready'), 'ready');
     await sleep(80);
     await t.page.keyboard.press(key);
@@ -367,6 +369,43 @@ test('keyboard command without a text box', async (t) => {
   await never(t, 'start', 100);
 });
 
+for (const [layout, name] of Object.entries({
+  far: 'bare microphone far from any box: left to the site', drawer: 'box in a closed drawer', clipped: 'box beside the visible part of its panel', folded: 'box in a folded panel', faded: 'box in a faded out panel',
+})) {
+  test(name, async (t) => {
+    await go(t, `toolbar?${layout}`);
+    await click(t);
+    await never(t, 'start');
+    equal((await site(t.page)).dictations, 1, 'site clicks');
+  });
+}
+test('drawer that closes while recording: offers Copy', async (t) => {
+  await go(t, 'field?textarea');
+  await click(t);
+  await recording(t.browser, t.page);
+  await t.page.evaluate(() => { window.parts.box.style.transform = 'translateX(-2000px)'; });
+  await press(t.page);
+  await pillSays(t, 'Copy text');
+  equal(await text(t.page), '', 'text');
+});
+test('button in a dialog over a link', async (t) => {
+  await go(t, 'toolbar?dialog');
+  await dictate(t.browser, t.page);
+  await until(async () => await text(t.page) === 'Hello from Verenu.|', 'the text');
+});
+for (const pattern of PATTERNS.filter((p) => p.undo !== false && !p.start)) {
+  test(`${pattern.name}: box never clicked`, async (t) => {
+    await go(t, pattern.path);
+    await (await frameWith(t.page, 'model')).evaluate(() => window.model.set('Alpha'));
+    await sleep(100);
+    await dictate(t.browser, t.page);
+    let got;
+    // These have a caret of their own from the start, before the text.
+    const want = /TinyMCE|CodeMirror 5|Monaco/.test(pattern.name) ? 'Hello from Verenu. Alpha' : 'Alpha Hello from Verenu.';
+    await until(async () => (got = await text(t.page)) === want, 'the text', 2500).catch(() => { throw new Error(JSON.stringify(got)); });
+  });
+}
+
 group = 'Permission';
 test('first use asks in our own window, then remembers', async (t) => {
   await t.browser.store({ sites: {} });
@@ -481,6 +520,51 @@ test('content scripts cannot read the token', async (t) => {
 test('the extension cannot use the network', async (t) => {
   const result = await (await t.browser.worker()).evaluate((url) => fetch(url).then(() => 'reached', () => 'blocked'), `${t.base}/field`);
   equal(result, 'blocked', 'fetch');
+});
+
+test('focus moved to the button while the user types', async (t) => {
+  await go(t, 'field?textarea');
+  await t.page.evaluate(() => window.parts.box.addEventListener('keyup', () => window.parts.mic.focus()));
+  await t.page.mouse.click(...await point(t.page, 'box'));
+  await sleep(600);
+  await t.page.keyboard.type('a b', { delay: 60 });
+  await never(t, 'start');
+});
+test('button without a face over another one', async (t) => {
+  await go(t, 'hostile?bare');
+  await approach(t.browser, t.page);
+  await sleep(600);
+  await press(t.page);
+  await never(t, 'start');
+});
+test('page removes the pill: the recording is cancelled', async (t) => {
+  await go(t, 'field?textarea');
+  await click(t);
+  await recording(t.browser, t.page);
+  await t.page.evaluate(() => document.documentElement.querySelector(':scope > div').remove());
+  await until(() => t.browser.ops().includes('cancel'), 'the cancel');
+});
+test('button that became another one is not pressed for the user', async (t) => {
+  await t.browser.store({ sites: {} });
+  await go(t, 'field?textarea');
+  await click(t);
+  const ask = await confirmWindow(t);
+  await t.page.evaluate(() => { window.parts.mic.setAttribute('aria-label', 'Send message'); });
+  await ask.close();
+  await sleep(500);
+  equal((await site(t.page)).dictations, 0, 'site clicks');
+});
+test('page that stops our copy: the pill stays', async (t) => {
+  await go(t, 'field?textarea');
+  await t.page.evaluate(() => window.addEventListener('copy', (e) => e.stopImmediatePropagation(), true));
+  await click(t);
+  await recording(t.browser, t.page);
+  await t.page.evaluate(() => window.parts.box.remove());
+  await press(t.page);
+  await pillSays(t, 'Copy text');
+  await pressPill(t, 'Copy text');
+  await sleep(200);
+  await pillSays(t, 'Copy text');
 });
 
 group = 'Our own windows';

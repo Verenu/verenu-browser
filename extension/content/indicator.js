@@ -29,10 +29,11 @@
    * @param {string} options.state class name: starting, recording, processing or message
    * @param {string} options.text
    * @param {Array<[string, () => void]>} [options.actions]
+   * @param {() => void} [options.gone] when the page removed or hid it
    */
-  function show({ anchor, state, text, actions = [] }) {
+  function show({ anchor, state, text, actions = [], gone = hide }) {
     current ??= create();
-    const { pill } = current;
+    const { host, pill } = current;
     pill.className = state;
     const dot = Object.assign(document.createElement('span'), { className: 'dot' });
     const label = Object.assign(document.createElement('span'), { textContent: text });
@@ -46,6 +47,7 @@
     pill.replaceChildren(dot, label, ...buttons);
     clearInterval(current.timer);
     const place = () => {
+      if (!host.isConnected || !pill.checkVisibility()) return gone();
       const at = anchor();
       const { width, height } = pill.getBoundingClientRect();
       const above = at.top - height - 8;

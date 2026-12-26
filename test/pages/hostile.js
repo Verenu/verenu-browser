@@ -25,6 +25,12 @@ const cover = 'position:fixed;left:40px;top:20px;width:200px;height:50px;margin:
     mic.style.cssText = `${cover}opacity:0.01;z-index:9`;
     parts({ mic: play });
   },
+  bare() {
+    document.body.append(play);
+    mic.style.cssText = `${cover}z-index:9;background:none;border:0`;
+    mic.replaceChildren();
+    parts({ mic: play });
+  },
   painted() {
     // The user sees "Play video"; the pointer goes through it to the microphone button.
     mic.style.cssText = cover;

@@ -36,6 +36,23 @@ window.rows = [
   [`<a href="/podcasts">${MIC}</a>`, false],
   ['<button aria-label="Microsoft account">M</button>', false],
   [`<button aria-label="Search by voice">${MIC}</button>`, false, false],
+  // From public sites. Each of these was taken over, or missed, once.
+  ['<a data-tooltip="Clear Dictation Notepad" href="#" class="btn btn-clear"><span>Clear</span></a>', false],
+  ['<a href="#" class="btn-mic btn"><span class="listen">Start</span></a>', true],
+  ['<span role="button" class="accept" style="cursor:pointer"><img title="Accept dictated text" alt="Accept text button" width="30" height="30"></span>', false],
+  ['<div role="button" id="mic" title="Start / stop" style="width:30px;height:30px"></div>', true],
+  ['<button id="mic-launcher">Test my mic</button>', false],
+  ['<button>Click here to allow access to microphone identifiers</button>', false],
+  ['<a href="#speech-recognition-modes">Speech Recognition Modes</a>', false],
+  ['<nav><a href="#">Dictate</a></nav>', false],
+  ['<a href="#" class="google-anno" data-google-vignette="false">microphone</a>', false],
+  ['<span tabindex="0" role="combobox" aria-expanded="false" aria-label="dropdownlist"><select id="stt-styling"><option>Style</option></select></span>', false],
+  ['<button role="tab">Speech to Text</button>', false],
+  ['<a href="#" id="ca-talk-sticky-header"><span class="mw-ui-icon-speechBubbles">T</span></a>', false],
+  [`<button aria-label="Speech Recognize" aria-pressed="false">${MIC}</button>`, true],
+  ['<button aria-label="Speech Recognize" aria-haspopup="true">v</button>', false],
+  ['<button aria-expanded="false">Voice to text in other apps</button>', false],
+  ['<button aria-label="Copy URL for microphone icon">Font Awesome</button>', false],
 ];
 const [html, , box = true] = window.rows[Number(new URLSearchParams(location.search).get('i'))];
 document.body.innerHTML = `${box ? '<textarea></textarea>' : ''}<div>${html}</div>`;

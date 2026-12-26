@@ -6,6 +6,8 @@
 // the word "mic". Languages written without spaces have no spaces here.
 //
 // The rules, in order (see `judge` in detect.js):
+//   0. Visible text that is a sentence, or says something else: not ours. A
+//      START name next to a microphone counts as no name.
 //   1. A NEVER phrase in the name or the visible text: not ours.
 //   2. A DICTATE phrase in the name: ours.
 //   3. A NEVER_IDS word in an id, class, test id or icon name: not ours.
@@ -13,13 +15,13 @@
 //   5. A name that says something else: not ours.
 //   6. Only a microphone (a MICROPHONE name, a MIC_IDS word or a microphone
 //      drawing): ours, unless it is an on/off switch or sits next to camera or
-//      hang-up buttons, which means a call.
+//      hang-up buttons, which means a call. Its text box must be close by.
 // And always: there must be a text box to put the words in.
 (() => {
   const DICTATE = [
     // English
     ' dictat', ' voice typ', ' voice input', ' voice entry', ' voice to text', ' speech to text', ' speech input',
-    ' speech recognition', ' speak to type', ' type with your voice', ' type by voice',
+    ' speech recogni', ' speak to type', ' type with your voice', ' type by voice',
     ' voice search', ' search by voice', ' search with your voice', ' search using voice', ' search with voice',
     ' translate by voice', ' speak to search', ' speak to translate',
     // German, Dutch
@@ -76,7 +78,14 @@
     'מיקרופון', 'میکروفون', 'माइक', 'মাইক্রোফোন', 'ไมโครโฟน', 'マイク', '麦克风', '麥克風', '话筒', '마이크',
   ];
 
+  // Whole names that say nothing about what is started.
+  const START = ['start', 'start stop', 'start pause'];
+
   const NEVER = [
+    // What to do with text that is already there
+    ' dictated', ' accept', ' clear', ' delete', ' erase', ' copy', ' save', ' download', ' export', ' print', ' insert ', ' undo',
+    // Trying out a microphone
+    ' test ', ' check ', ' allow', ' access', ' source ', ' channel ',
     // Mute and unmute, microphone permission and device settings
     ' mute', ' unmute', ' turn on mic', ' turn off mic', ' turn on your mic', ' turn off your mic', ' turn mic', ' enable mic',
     ' disable mic', ' allow mic', ' permission', ' settings', ' select mic', ' choose mic', ' test mic', ' input device',
@@ -125,13 +134,13 @@
 
   const DICTATE_IDS = [
     ' dictat', ' speech to text', ' speechtotext', ' stt ', ' voice input', ' voiceinput', ' voice typing', ' voice to text',
-    ' voice search', ' voicesearch', ' search by voice', ' speech input', ' speech recognition', ' voice recognition',
+    ' voice search', ' voicesearch', ' search by voice', ' speech input', ' speech recogni', ' voice recognition',
   ];
-  const MIC_IDS = [' mic ', ' microphone', ' keyboard voice ', ' mikrofon', ' voice ', ' speech '];
+  const MIC_IDS = [' mic ', ' microphone', ' keyboard voice ', ' mikrofon', ' voice '];
   const NEVER_IDS = [
     ' mute', ' unmute', ' muted', ' mic off', ' microphone off', ' mic slash', ' microphone slash', ' voice mode', ' voicemode',
     ' voice message', ' voice note', ' voice chat', ' voice call', ' video call', ' call controls', ' audio message', ' record',
-    ' conversation', ' tts ', ' text to speech', ' stop', ' waveform', ' settings',
+    ' conversation', ' tts ', ' text to speech', ' stop', ' waveform', ' settings', ' speech bubble',
   ];
 
   // Text that icon fonts draw as a microphone.
@@ -154,10 +163,15 @@
   // subdomains. All values are CSS selectors:
   //   button: always a dictation button     ignore: never one     box: where its text goes
   /** @type {Record<string, {button?: string, ignore?: string, box?: string}>} */
-  const SITES = {};
+  const SITES = {
+    // "Start voice recording" is a voice message elsewhere; here it is transcribed into the draft.
+    'huggingface.co': { button: 'button[aria-label="Start voice recording"]' },
+    // The picture is called micoff2.png.
+    'speechnotes.co': { button: '#start_button', box: '#results_box' },
+  };
 
   globalThis.verenu ??= /** @type {any} */ ({});
   globalThis.verenu.rules = {
-    DICTATE, MICROPHONE, NEVER, CALL_CONTROLS, DICTATE_IDS, MIC_IDS, NEVER_IDS, ICON_TEXT, ICON_PATHS, SITES,
+    DICTATE, MICROPHONE, START, NEVER, CALL_CONTROLS, DICTATE_IDS, MIC_IDS, NEVER_IDS, ICON_TEXT, ICON_PATHS, SITES,
   };
 })();

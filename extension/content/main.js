@@ -79,6 +79,11 @@
   on(['pointermove'], (e) => {
     pointer = { x: e.clientX, y: e.clientY };
   });
+  /** What the user moved the focus to with the keyboard. @type {Element | null} */
+  let tabbedTo = null;
+  on(['keyup'], (e) => {
+    if (e.key === 'Tab' || e.key.startsWith('Arrow')) tabbedTo = buttonOf(e);
+  });
   on(['pointerover', 'focusin'], (e) => {
     boxes.rememberFocus();
     const button = buttonOf(e);
@@ -93,7 +98,7 @@
       const rect = button.getBoundingClientRect();
       const samePlace = hover && Math.abs(hover.rect.x - rect.x) + Math.abs(hover.rect.y - rect.y) < 4;
       // The button came to the pointer, not the pointer to the button.
-      const arrived = e.clientX === pointer.x && e.clientY === pointer.y;
+      const arrived = pointer.x >= rect.left && pointer.x <= rect.right && pointer.y >= rect.top && pointer.y <= rect.bottom;
       hover = { button, rect, since: samePlace && hover ? hover.since : arrived ? performance.now() : -Infinity };
     }
     refreshMode();
@@ -123,9 +128,16 @@
     const button = buttonOf(event) ?? sameButton(event);
     let taken = false;
     try {
-      taken = Boolean(button && canTakeOver(button));
+      taken = Boolean(button && canTakeOver(button) && (dictation || isDeliberate(button, event)));
     } catch {}
     press = { button, rect: button?.getBoundingClientRect() ?? null, taken, at: performance.now() };
+  }
+  /** The user chose this button, and the page did not put it under their finger. @param {Element} button @param {Event} event */
+  function isDeliberate(button, event) {
+    if (event.type === 'keydown') return tabbedTo === button;
+    if (!(event instanceof MouseEvent) || !(event.detail + event.clientX + event.clientY)) return true;
+    if (event.type === 'pointerdown' && !hover && button.getRootNode() === document) return false;
+    return detect.isOnTop(button, event.clientX, event.clientY);
   }
   /** While we record, the site may relabel the button we started from. @param {Event} event */
   const sameButton = (event) => (dictation?.button && event.composedPath().includes(dictation.button) ? dictation.button : null);
@@ -162,6 +174,8 @@
     // press on something else (a label, say) is not the user choosing this button.
     if (!press || performance.now() - press.at > 1000) {
       begin(e);
+      // A mouse click without a press, or one that a label may have passed on.
+      if (press?.taken && (e.detail || /** @type {any} */ (press.button).labels?.length)) press.taken = false;
       if (press?.taken && press.button) activate(press.button);
     }
     if (press?.taken) swallow(e);
@@ -278,7 +292,7 @@
     d.phase = phase;
     const recording = phase === 'recording';
     indicator.show({
-      anchor: d.anchor, state: phase, text: recording ? 'Verenu is recording' : 'Verenu is writing',
+      anchor: d.anchor, state: phase, text: recording ? 'Verenu is recording' : 'Verenu is writing', gone: end,
       actions: recording ? [['Stop', stop], ['Cancel', end]] : [['Cancel', end]],
     });
   }
@@ -310,20 +324,24 @@
     indicator.show({
       anchor: d.anchor, state: 'message', text: 'Not all of the text reached the box.',
       actions: [['Copy text', () => {
-        copy(text);
-        indicator.hide();
+        if (copy(text)) indicator.hide();
       }], ['Close', indicator.hide]],
     });
   }
 
-  /** Copies without showing the page the text. @param {string} text */
+  /** Copies without showing the page the text. @param {string} text @returns {boolean} whether the page let us */
   function copy(text) {
+    let copied = false;
+    const once = new AbortController();
     window.addEventListener('copy', (event) => {
+      copied = true;
       event.clipboardData?.setData('text/plain', text);
       event.preventDefault();
       event.stopImmediatePropagation();
-    }, { capture: true, once: true });
+    }, { capture: true, signal: once.signal });
     document.execCommand('copy');
+    once.abort();
+    return copied;
   }
 
   let messageTimer = 0;
@@ -338,7 +356,7 @@
   function replay(button, rect) {
     const x = rect.x + rect.width / 2;
     const y = rect.y + rect.height / 2;
-    const target = button.isConnected ? button : detect.buttonFrom(detect.deepestAt(document.elementFromPoint(x, y), x, y));
+    const target = button.isConnected ? detect.buttonFrom(button) === button && button : detect.buttonFrom(detect.deepestAt(document.elementFromPoint(x, y), x, y));
     if (!target) return;
     const init = { bubbles: true, cancelable: true, composed: true, view: window, clientX: x, clientY: y, detail: 1 };
     const pointerInit = { ...init, pointerId: 1, pointerType: 'mouse', isPrimary: true };

@@ -15,12 +15,14 @@ interface RememberedBox { range: Range | null; current(): HTMLElement | null }
 
 declare var verenu: {
   running?: boolean;
-  rules: Record<'DICTATE' | 'MICROPHONE' | 'NEVER' | 'CALL_CONTROLS' | 'DICTATE_IDS' | 'MIC_IDS' | 'NEVER_IDS' | 'ICON_TEXT' | 'ICON_PATHS', string[]>
+  rules: Record<'DICTATE' | 'MICROPHONE' | 'START' | 'NEVER' | 'CALL_CONTROLS' | 'DICTATE_IDS' | 'MIC_IDS' | 'NEVER_IDS' | 'ICON_TEXT' | 'ICON_PATHS', string[]>
     & { SITES: Record<string, SiteRule> };
   detect: {
     judge(facts: Facts): boolean;
     buttonFrom(start: Element | null): Element | null;
     deepestAt(el: Element | null, x: number, y: number): Element | null;
+    isOnTop(button: Element, x: number, y: number): boolean;
+    isVague(button: Element): boolean;
     isVisible(button: Element): boolean;
     parent(node: Node): Node | null;
     shadowOf(el: Element): ShadowRoot | null;
@@ -44,7 +46,7 @@ declare var verenu: {
     pieces(text: string): string[];
   };
   indicator: {
-    show(options: { anchor: () => DOMRect; state: string; text: string; actions?: Array<[string, () => void]> }): void;
+    show(options: { anchor: () => DOMRect; state: string; text: string; actions?: Array<[string, () => void]>; gone?: () => void }): void;
     hide(): void;
   };
 };

@@ -1,7 +1,7 @@
 // Finds the text box that belongs to a dictation button, and remembers the
 // caret in it.
 (() => {
-  const { parent, shadowOf, siteRule } = globalThis.verenu.detect;
+  const { isVague, parent, shadowOf, siteRule } = globalThis.verenu.detect;
 
   const TEXT_INPUTS = ['text', 'search', 'url', 'tel', 'email', 'number'];
   // These editors take keys in a tiny or transparent element and draw the text elsewhere.
@@ -20,7 +20,8 @@
       return !area.readOnly && !area.disabled ? box : null;
     }
     if (box.classList.contains('native-edit-context')) return box;
-    if (!box.isContentEditable) return null;
+    // VisualEditor's own helper: text typed there disappears.
+    if (!box.isContentEditable || box.classList.contains('ve-ce-surface-clipboardHandler')) return null;
     let host = box;
     while (host.parentElement?.isContentEditable) host = host.parentElement;
     return host.getAttribute('aria-readonly') === 'true' ? null : host;
@@ -36,9 +37,29 @@
     const { width, height } = frame.getBoundingClientRect();
     if (width < 20 || height < 8) return false;
     for (let el = /** @type {Element | null | undefined} */ (frame); el; el = outerFrame(el)) {
-      if (!el.checkVisibility({ visibilityProperty: true })) return false;
+      if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || el.closest('[inert]') || isPutAway(el)) return false;
     }
     return true;
+  }
+
+  /** In a closed drawer: beside the window, beside the visible part of its container, or in a folded one. @param {Element} el */
+  function isPutAway(el) {
+    let { left, right } = el.getBoundingClientRect();
+    let { position } = getComputedStyle(el);
+    for (let node = parent(el); node && position !== 'fixed'; node = parent(node)) {
+      if (!(node instanceof HTMLElement) || node.ownerDocument !== el.ownerDocument) continue;
+      const style = getComputedStyle(node);
+      // Containers do not clip what is positioned outside of them.
+      if (position === 'absolute' && style.position === 'static') continue;
+      position = style.position;
+      if (style.overflowX === 'visible' || node === node.ownerDocument.body || node === node.ownerDocument.documentElement) continue;
+      const clip = node.getBoundingClientRect();
+      if (style.display !== 'inline' && (clip.width < 8 || clip.height < 8)) return true;
+      left = Math.max(left, clip.left);
+      right = Math.min(right, clip.right);
+    }
+    const width = el.ownerDocument.documentElement.clientWidth;
+    return Math.min(right, width) - Math.max(left, 0) < 8;
   }
 
   /** The iframe an element is in, if this script may touch it. @param {Element} el */
@@ -119,6 +140,7 @@
   };
 
   const NEAR = 200;
+  const SHARED_LEVELS = 6;
 
   /**
    * The box for a button:
@@ -127,6 +149,7 @@
    *      last focused, else the nearest
    *   3. except that a last focused editor near the button wins over a lone
    *      small input in the toolbar, such as a font size field
+   * A button that only shows a microphone needs a box close by, or it may be for anything.
    * @param {Element} button @returns {HTMLElement | null}
    */
   function boxFor(button) {
@@ -149,6 +172,7 @@
 
     const at = rectOf(button);
     const distance = (/** @type {Element} */ box) => gap(at, rectOf(frameOf(box)));
+    if (closest > SHARED_LEVELS && candidates.every((b) => distance(b) >= NEAR) && isVague(button)) return null;
     if (lastFocused && isUsable(lastFocused)) {
       if (candidates.includes(lastFocused)) return lastFocused;
       if (lastFocused.localName !== 'input' && candidates.every((b) => b.localName === 'input') && distance(lastFocused) < NEAR) return lastFocused;

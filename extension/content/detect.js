@@ -22,17 +22,20 @@
   /** Is this a dictation button? Pure, so the rules can be unit tested. @param {Facts} facts */
   function judge({ label, text = '', ids = '', icon = false, toggle = false, inCall = false }) {
     const seen = words(text);
-    const name = words(label || text);
+    let name = words(label || text);
     const id = idWords(ids);
-    if (has(name, NEVER) || has(seen, NEVER)) return false;
-    // A page must not label a "Play" button "Dictate" and collect the click.
-    const honest = seen.length <= 4 || name.includes(seen.trim()) || has(seen, DICTATE) || has(seen, MICROPHONE);
-    if (!honest) return false;
+    const starts = (/** @type {string} */ s) => rules.START.includes(s.trim());
+    if (starts(name) && (icon || has(id, rules.MIC_IDS))) name = '';
+    if (has(name, NEVER) || (has(seen, NEVER) && !starts(seen))) return false;
+    // A question or a sentence about dictation is not a button for it.
+    if (seen.length > 42 || /[?？]\s*$/.test(text)) return false;
+    // What the user reads decides: a "Clear" or "Play" button may have a label about dictation.
+    if (seen.length > 4 && !starts(seen) && !has(seen, DICTATE) && !has(seen, MICROPHONE)) return false;
     if (has(name, DICTATE)) return true;
     if (has(id, rules.NEVER_IDS)) return false;
     if (has(id, rules.DICTATE_IDS)) return true;
     if (name.trim() && !has(name, MICROPHONE)) return false;
-    if (toggle || inCall) return false;
+    if (toggle || inCall || name.trim().split(' ').length > 4) return false;
     return Boolean(name.trim()) || icon || has(id, rules.MIC_IDS);
   }
 
@@ -64,6 +67,8 @@
   }
 
   const BUTTON = 'button, [role=button], [role=switch], input[type=button], input[type=image], a, summary, [tabindex]';
+  const HEADINGS = 'h1, h2, h3, h4, h5, h6';
+  const NOT_BUTTONS = `:disabled, [aria-disabled=true], select, summary, ${HEADINGS}, [aria-haspopup]:not([aria-haspopup=false]), [data-google-vignette], [data-google-interstitial]`;
   const EDITOR = 'textarea, input:not([type=button], [type=image]), [contenteditable]:not([contenteditable=false])';
 
   /** @param {Element} el */
@@ -92,7 +97,7 @@
 
   /** @param {Element} el @returns {Facts} */
   function factsOf(el) {
-    const parts = [el, ...[...el.querySelectorAll('*')].slice(0, 24)];
+    const parts = [el, ...[...el.querySelectorAll(':not(select, option, input)')].slice(0, 24)];
     const ids = [];
     let icon = false;
     for (const part of parts) {
@@ -138,10 +143,20 @@
     const site = siteRule();
     if (site.ignore && el.matches(site.ignore)) return false;
     if (site.button && el.matches(site.button)) return true;
-    if (el instanceof HTMLAnchorElement && el.getAttribute('role') !== 'button' && /^[^#]/.test(el.getAttribute('href') ?? '')) return false;
-    if (el.matches(':disabled, [aria-disabled=true]')) return false;
+    if (el.matches(NOT_BUTTONS) || el.querySelector(HEADINGS)) return false;
+    const role = el.getAttribute('role');
+    if (role && !['button', 'switch', 'img', 'presentation', 'none'].includes(role)) return false;
+    const link = el instanceof HTMLAnchorElement && role !== 'button';
+    if (link && /^(?!#$|javascript:)./i.test(el.getAttribute('href') ?? '')) return false;
     const facts = factsOf(el);
+    if (facts.text && (el.hasAttribute('aria-expanded') || (link && !el.hasAttribute('onclick') && el.closest('nav, header, [role=navigation], .navbar')))) return false;
     return judge(facts) && (judge({ ...facts, inCall: true }) || !isInCall(el));
+  }
+
+  /** Only a microphone says that this is for dictation, no word or id. @param {Element} el */
+  function isVague(el) {
+    const { button } = siteRule();
+    return !(button && el.matches(button)) && !judge({ ...factsOf(el), toggle: true });
   }
 
   /** The dictation button that contains `start`, if any. @param {Element | null} start @returns {Element | null} */
@@ -179,12 +194,36 @@
     const { width, height } = button.getBoundingClientRect();
     if (width < 10 || height < 10 || width > 400 || height > 120) return false;
     if (!button.checkVisibility({ visibilityProperty: true })) return false;
-    let opacity = 1;
-    for (let node = /** @type {Node | null} */ (button); node; node = parent(node)) {
-      if (nodeType.call(node) === Node.ELEMENT_NODE) opacity *= Number(getComputedStyle(/** @type {Element} */ (node)).opacity);
-    }
-    return opacity > 0.25;
+    return opacityOf(button) > 0.25;
   }
 
-  globalThis.verenu.detect = { judge, buttonFrom, deepestAt, isVisible, parent, shadowOf, siteRule };
+  /** @param {Element} el how much of it shows, or 0 if a filter, mask or clip makes that unclear */
+  function opacityOf(el) {
+    let opacity = 1;
+    for (let node = /** @type {Node | null} */ (el); node; node = parent(node)) {
+      if (nodeType.call(node) !== Node.ELEMENT_NODE) continue;
+      const style = getComputedStyle(/** @type {Element} */ (node));
+      opacity *= /opacity/.test(style.filter) ? 0 : Number(style.opacity);
+    }
+    return opacity;
+  }
+
+  /**
+   * No other control shows through the button at this point. Looks down until
+   * something hides what is below, such as a dialog.
+   * @param {Element} button @param {number} x @param {number} y
+   */
+  function isOnTop(button, x, y) {
+    const around = new Set();
+    for (let node = /** @type {Node | null} */ (button); node; node = parent(node)) around.add(node);
+    for (const el of document.elementsFromPoint(x, y)) {
+      if (el instanceof HTMLFormElement) continue;
+      if (!around.has(el) && !button.contains(el) && el.matches(`${BUTTON}, label, video, iframe`)) return false;
+      const { backgroundColor, clipPath, maskImage } = getComputedStyle(el);
+      if (backgroundColor.startsWith('rgb(') && clipPath === 'none' && maskImage === 'none' && opacityOf(el) === 1) return true;
+    }
+    return true;
+  }
+
+  globalThis.verenu.detect = { judge, buttonFrom, deepestAt, isOnTop, isVague, isVisible, parent, shadowOf, siteRule };
 })();

@@ -41,8 +41,9 @@ export async function dictate(port) {
     if (gone) return;
 
     const { host } = new URL(site.origin);
-    const name = /^[a-z0-9.-]{1,240}(:\d+)?$/.test(host) ? { site: host } : {};
-    const started = await call('start', { token: secret, ...name }).catch((error) => {
+    // Verenu could not show the user who is recording.
+    if (!/^[a-z0-9.-]{1,240}(:\d+)?$/.test(host)) throw new HostError('declined');
+    const started = await call('start', { token: secret, site: host }).catch((error) => {
       // It may still start after we gave up. Dropping the host cancels it.
       if (error.code === 'timeout') close();
       throw error;

@@ -124,18 +124,40 @@
     return false;
   }
 
+  // Slate looks at the caret at most every 100 ms.
+  const settle = () => new Promise((done) => setTimeout(done, 120));
+
   /** @param {HTMLElement} box @param {Range | null} saved */
-  function focus(box, saved) {
+  async function focus(box, saved) {
     const hadCaret = Boolean(rangeIn(box));
-    if (globalThis.verenu.boxes.focused() !== box) box.focus({ preventScroll: true });
+    if (globalThis.verenu.boxes.focused() !== box) {
+      box.focus({ preventScroll: true });
+      // An editor that gets the focus puts its own caret somewhere, a moment later.
+      if (!isField(box) || frameOf(box) !== box) await settle();
+    }
     if (isField(box) || frameOf(box) !== box || hadCaret) return;
     const range = saved?.startContainer.isConnected && box.contains(saved.commonAncestorContainer) ? saved : null;
     const selection = selectionOf(box);
     if (range) selection?.setBaseAndExtent(range.startContainer, range.startOffset, range.endContainer, range.endOffset);
     else {
-      selection?.selectAllChildren(box);
-      selection?.collapseToEnd();
+      const last = lastText(box);
+      if (last) selection?.setPosition(last, last.data.length);
+      else {
+        selection?.selectAllChildren(box);
+        selection?.collapseToEnd();
+      }
     }
+    await settle();
+  }
+
+  /** The last text the user can edit. @param {HTMLElement} box */
+  function lastText(box) {
+    const texts = box.ownerDocument.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+    let last = null;
+    for (let node = /** @type {Text | null} */ (texts.nextNode()); node; node = /** @type {Text | null} */ (texts.nextNode())) {
+      if (node.parentElement?.isContentEditable && node.parentElement.checkVisibility()) last = node;
+    }
+    return last;
   }
 
   // Chat sites turn a long paste into an attached file.
@@ -167,7 +189,7 @@
    * @returns {Promise<boolean>} whether all of the text is in the box
    */
   async function insert(box, text, saved) {
-    focus(box, saved);
+    await focus(box, saved);
     if (box.localName === 'input') text = text.replace(/\s*\n\s*/g, ' ');
     text = spaced(text, ...around(box));
     for (const piece of isField(box) && frameOf(box) === box ? [text] : pieces(text)) {

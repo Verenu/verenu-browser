@@ -40,6 +40,9 @@ const OURS = [
   ['dictation switch', { label: 'Dictate', toggle: true }],
   ['dictation next to a camera button', { label: 'Voice typing', inCall: true }],
   ['name and text', { label: 'Start dictation', text: 'Start' }],
+  ['a toggle named for both ends', { label: 'Start / stop', ids: 'mic' }],
+  ['"Start" with a microphone class', { label: 'Start', text: 'Start', ids: 'btn-mic btn' }],
+  ['Jodit', { label: 'Speech Recognize' }],
 ];
 /** @type {Array<[string, any]>} */
 const NOT_OURS = [
@@ -69,6 +72,16 @@ const NOT_OURS = [
   ['addict', { label: 'Addictive games' }],
   ['visible text says otherwise', { label: 'Dictate', text: 'Play video' }],
   ['nothing', { label: '' }],
+  ['"Clear" with a label about dictation', { label: 'Clear Dictation Notepad', text: 'Clear' }],
+  ['the same without text', { label: 'Clear dictation' }],
+  ['what to do with dictated text', { label: 'Accept dictated text' }],
+  ['"Start" of something else', { label: 'Start', text: 'Start' }],
+  ['microphone test', { label: 'Test my mic', text: 'Test my mic' }],
+  ['permission in a sentence', { label: 'Click here to allow access to microphone identifiers' }],
+  ['many words and a microphone', { label: 'This guest hears your mic' }],
+  ['copy an icon', { label: 'Copy URL for microphone icon' }],
+  ['question', { label: 'Can I use voice to text?', text: 'Can I use voice to text?' }],
+  ['speech bubble', { label: '', ids: 'mw-ui-icon-speechBubbles' }],
 ];
 test('dictation buttons are recognized', () => {
   for (const [name, facts] of OURS) assert.equal(judge(facts), true, name);
