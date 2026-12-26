@@ -1,5 +1,5 @@
 {
- "passed": 444,
+ "passed": 445,
  "failed": 0,
  "patterns": [
   {
@@ -1174,6 +1174,12 @@
   {
    "group": "Our own windows",
    "name": "connect shows the code and waits for Verenu",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Our own windows",
+   "name": "connect shows our ID until Verenu knows us",
    "ok": true,
    "error": ""
   },

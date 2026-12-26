@@ -8,14 +8,14 @@ If Verenu is not running, not connected or busy, the button does what the site m
 
 ## Install
 
-1. You need a Verenu version with dictation for other apps. In Verenu, open **Settings > Integrations**
-   and turn on **Browser extension**.
+1. You need a Verenu version with dictation for other apps.
 2. Open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and pick the
    `extension` folder of this repository. There is nothing to build. Keep the folder: Chrome loads the
    extension from it.
-3. Click the Verenu icon in the toolbar, then **Connect**. Verenu shows a code. Approve if it is the
-   same as the one in the Chrome window.
-4. On a site with a dictation button, open the popup and choose **Turn on for this site**. You can
+3. Click the Verenu icon in the toolbar, then **Connect**. The window shows the extension's ID. Copy it,
+   and in Verenu add it under **Settings > Integrations > Browser apps**.
+4. Choose **Try again**. Verenu shows a code. Approve if it is the same as the one in the Chrome window.
+5. On a site with a dictation button, open the popup and choose **Turn on for this site**. You can
    also turn it on for all sites. Then you are asked once per site, in a window of the extension,
    before the first recording there.
 

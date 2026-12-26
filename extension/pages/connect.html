@@ -9,6 +9,10 @@
     <p>Verenu shows a code. Approve only if it is the same as this one:</p>
     <p id="code" class="code"></p>
   </div>
+  <div id="setup" hidden>
+    <p>In Verenu, open Settings &gt; Integrations and add this ID under Browser apps. Then try again.</p>
+    <div class="row"><code id="app-id"></code><button id="copy">Copy</button></div>
+  </div>
   <p id="message" role="status"></p>
   <div class="actions"><button id="again" class="primary" hidden>Try again</button></div>
   <script type="module" src="connect.js"></script>

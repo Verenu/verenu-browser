@@ -71,15 +71,19 @@ test('never connected', async (t) => {
   await siteTookIt(t);
   equal(t.browser.ops(), [], 'requests');
 });
-test('native host not installed', async (t) => {
-  await (await t.browser.worker()).evaluate(() => chrome.storage.local.set({ x: 1 }));
+/** Takes the host away from Chrome. An open connection would outlive that, so it ends too. */
+async function loseHost(t) {
+  t.browser.control({ during: 'crash' });
+  await go(t, 'field?textarea');
+  await approach(t.browser, t.page);
+  await until(() => t.browser.ops().length > 0, 'the connection');
   renameSync(t.browser.hostManifest, `${t.browser.hostManifest}.off`);
+  await click(t);
+  await pillSays(t, 'closed');
+}
+test('native host not installed', async (t) => {
+  await loseHost(t);
   try {
-    // The running connection has to end first.
-    t.browser.control({ during: 'crash' });
-    await go(t, 'field?textarea');
-    await click(t);
-    await pillSays(t, 'closed');
     await go(t, 'field?textarea');
     await press(t.page);
     await siteTookIt(t);
@@ -613,6 +617,27 @@ test('connect shows the code and waits for Verenu', async (t) => {
   t.browser.control({ pairing: 'approved' });
   await page.locator('h1').getByText('Connected', { exact: true }).waitFor();
   equal(await t.browser.stored('paired'), true, 'paired');
+});
+test('connect shows our ID until Verenu knows us', async (t) => {
+  await loseHost(t);
+  try {
+    await t.page.close();
+    await t.browser.store({ token: null, paired: false });
+    t.browser.control();
+    const page = (t.page = await t.browser.context.newPage());
+    await page.goto(`${EXTENSION_URL}/pages/connect.html`);
+    await page.locator('#app-id').getByText(new URL(EXTENSION_URL).host, { exact: true }).waitFor();
+    await t.shot(page, 'connect-setup');
+    await page.locator('#copy').click();
+    await page.locator('#message').getByText('Copied.').waitFor();
+    assert(!await t.browser.stored('token'), 'it kept a token');
+  } finally {
+    renameSync(`${t.browser.hostManifest}.off`, t.browser.hostManifest);
+  }
+  t.browser.clearLog();
+  await t.page.locator('#again').click();
+  await t.page.locator('h1').getByText('Connected', { exact: true }).waitFor();
+  equal(t.browser.log().find(({ op }) => op === 'pair')?.name, 'Mic buttons in Chrome', 'the name we send');
 });
 for (const [name, control, says] of [
   ['connect, denied', { pairing: 'denied_or_expired' }, 'did not approve'], ['connect, Verenu not running', { running: false }, 'not running'],

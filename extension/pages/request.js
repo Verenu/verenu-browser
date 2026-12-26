@@ -10,7 +10,7 @@ export const $ = (id) => document.getElementById(id);
 
 /** @type {Record<string, string>} */
 export const PROBLEMS = {
-  not_installed: 'Chrome cannot find Verenu. Open Verenu and turn on Browser extension in Settings > Integrations.',
+  not_installed: 'Verenu does not know this extension yet. Choose Connect to set it up.',
   not_running: 'Verenu is not running. Open it and try again.',
   busy: 'Verenu is recording.',
   not_ready: 'Verenu is not ready to dictate. Open Verenu to finish setup.',

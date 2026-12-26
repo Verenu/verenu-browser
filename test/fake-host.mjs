@@ -50,7 +50,10 @@ const finish = async () => {
 
 const ops = {
   hello: () => ({ protocol: 1, running: control().running }),
-  pair: () => ({ code: 'A1B2C3D4E5F6', expires_in_seconds: 120 }),
+  pair: ({ name }) => {
+    if (typeof name !== 'string' || !name || /verenu/i.test(name)) fail('invalid');
+    return { code: 'A1B2C3D4E5F6', expires_in_seconds: 120 };
+  },
   pair_status: () => ({ status: control().pairing }),
   unpair: () => ({ revoked: true }),
   ready: () => {

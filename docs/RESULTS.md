@@ -1,6 +1,6 @@
 # Test results
 
-Written by `npm run results`. 444 of 444 checks passed, in Chromium with a fake Verenu host.
+Written by `npm run results`. 445 of 445 checks passed, in Chromium with a fake Verenu host.
 
 ## Text boxes
 
@@ -204,6 +204,7 @@ replaces the box and with it the undo history.
 | Case | Result |
 |---|---|
 | connect shows the code and waits for Verenu | pass |
+| connect shows our ID until Verenu knows us | pass |
 | connect, denied | pass |
 | connect, Verenu not running | pass |
 | popup: a site is on only after Chrome granted it | pass |

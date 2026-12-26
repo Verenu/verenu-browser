@@ -1,6 +1,9 @@
 // Pairing with Verenu, and whether it can dictate right now.
 import { call, HostError } from './native.js';
 
+/** What Verenu calls us. It refuses names that contain its own. */
+const NAME = 'Mic buttons in Chrome';
+
 // Content scripts run next to web pages; keep the token out of their reach.
 const locked = chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });
 
@@ -29,7 +32,7 @@ export async function connect() {
     if (typeof code === 'string') return code;
   }
   const token = [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, '0')).join('');
-  const { code } = await call('pair', { token });
+  const { code } = await call('pair', { token, name: NAME });
   await chrome.storage.local.set({ token, paired: false });
   await chrome.storage.session.set({ code });
   return code;
