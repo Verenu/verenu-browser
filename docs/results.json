@@ -1,5 +1,5 @@
 {
- "passed": 437,
+ "passed": 438,
  "failed": 0,
  "patterns": [
   {
@@ -1293,6 +1293,12 @@
   {
    "group": "Hostile pages",
    "name": "focus moved to the button while the user types",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Hostile pages",
+   "name": "button that jumps under a finger",
    "ok": true,
    "error": ""
   },

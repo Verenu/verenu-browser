@@ -1,6 +1,6 @@
 # Test results
 
-Written by `npm run results`. 437 of 437 checks passed, in Chromium with a fake Verenu host.
+Written by `npm run results`. 438 of 438 checks passed, in Chromium with a fake Verenu host.
 
 ## Text boxes
 
@@ -224,6 +224,7 @@ replaces the box and with it the undo history.
 | content scripts cannot read the token | pass |
 | the extension cannot use the network | pass |
 | focus moved to the button while the user types | pass |
+| button that jumps under a finger | pass |
 | button without a face over another one | pass |
 | page removes the pill: the recording is cancelled | pass |
 | button that became another one is not pressed for the user | pass |
