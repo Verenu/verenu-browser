@@ -3,5 +3,5 @@
     "target": "es2024", "module": "esnext", "moduleResolution": "bundler", "lib": ["es2024", "dom", "dom.iterable"],
     "allowJs": true, "checkJs": true, "noEmit": true, "strict": true, "types": ["chrome"], "skipLibCheck": true
   },
-  "include": ["extension"]
+  "include": ["types.d.ts", "extension"]
 }

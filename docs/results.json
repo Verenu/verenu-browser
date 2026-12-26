@@ -1,6 +1,6 @@
 {
- "passed": 365,
- "failed": 1,
+ "passed": 366,
+ "failed": 0,
  "patterns": [
   {
    "name": "textarea",
@@ -744,8 +744,8 @@
   {
    "group": "Recording",
    "name": "host crashes while recording",
-   "ok": false,
-   "error": "Timed out waiting for the stop"
+   "ok": true,
+   "error": ""
   },
   {
    "group": "Recording",

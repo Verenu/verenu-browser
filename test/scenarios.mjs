@@ -278,6 +278,19 @@ for (const [layout, why] of Object.entries({
     equal(await text(t.page), `Hello from Verenu.${before}`, 'boxes');
   });
 }
+test('a site rule picks the button and the box, or leaves the button alone', async (t) => {
+  await go(t, 'toolbar?form');
+  const rule = (value) => t.browser.inContentScript(t.page, (r) => { globalThis.verenu.rules.SITES.localhost = r; }, value);
+  await rule({ ignore: '#mic' });
+  await click(t);
+  equal([(await site(t.page)).dictations, t.browser.ops().includes('start')], [1, false], 'site clicks and start');
+  await t.page.evaluate(() => window.parts.mic.setAttribute('aria-label', 'Podcasts'));
+  await rule({ button: '#mic', box: '#other' });
+  await t.page.mouse.move(5, 5);
+  await sleep(100);
+  await dictate(t.browser, t.page);
+  await until(async () => await text(t.page) === '|Hello from Verenu.', 'the text in the other box');
+});
 test('replaces the selection', async (t) => {
   await go(t, 'field?textarea');
   await t.page.evaluate(() => {

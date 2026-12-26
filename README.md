@@ -95,4 +95,6 @@ A new editor or widget needs a page in `test/pages`, a line in `test/patterns.mj
   pill still shows that it records.
 - Text that a site cannot take, for example more than a field's maximum length, is offered with a
   **Copy text** button.
+- Turning off all sites also takes back the permission for single sites. Chrome does that; turn them on again
+  in the popup.
 - A frame from another site only works if you turned on all sites, or that site as well.

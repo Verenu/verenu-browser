@@ -1,6 +1,6 @@
 # Test results
 
-Written by `npm run results`. 365 of 366 checks passed, in Chromium with a fake Verenu host.
+Written by `npm run results`. 366 of 366 checks passed, in Chromium with a fake Verenu host.
 
 ## Text boxes
 
@@ -115,7 +115,7 @@ replaces the box and with it the undo history.
 | closing the tab cancels | pass |
 | stopped from Verenu, the text still lands | pass |
 | cancelled from Verenu | pass |
-| host crashes while recording | **FAIL** Timed out waiting for the stop |
+| host crashes while recording | pass |
 | Verenu quits while recording | pass |
 | access revoked while recording | pass |
 | nothing heard | pass |
