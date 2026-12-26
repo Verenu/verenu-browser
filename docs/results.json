@@ -1,5 +1,5 @@
 {
- "passed": 438,
+ "passed": 441,
  "failed": 0,
  "patterns": [
   {
@@ -10,6 +10,7 @@
     "site saw nothing": true,
     "caret after text": true,
     "undo": true,
+    "box never focused": true,
     "lines, emoji, RTL": true,
     "4,000 characters": true,
     "site button works without Verenu": true
@@ -23,6 +24,7 @@
     "site saw nothing": true,
     "caret after text": true,
     "undo": true,
+    "box never focused": true,
     "site button works without Verenu": true
    }
   },
@@ -34,6 +36,7 @@
     "site saw nothing": true,
     "caret after text": true,
     "undo": true,
+    "box never focused": true,
     "site button works without Verenu": true
    }
   },
@@ -45,6 +48,7 @@
     "site saw nothing": true,
     "caret after text": true,
     "undo": true,
+    "box never focused": true,
     "site button works without Verenu": true
    }
   },
@@ -56,6 +60,7 @@
     "site saw nothing": true,
     "caret after text": true,
     "undo": true,
+    "box never focused": true,
     "site button works without Verenu": true
    }
   },
@@ -67,6 +72,7 @@
     "site saw nothing": true,
     "caret after text": true,
     "undo": true,
+    "box never focused": true,
     "site button works without Verenu": true
    }
   },
@@ -78,6 +84,7 @@
     "site saw nothing": true,
     "caret after text": true,
     "undo": true,
+    "box never focused": true,
     "site button works without Verenu": true
    }
   },
@@ -89,6 +96,7 @@
     "site saw nothing": true,
     "caret after text": true,
     "undo": true,
+    "box never focused": true,
     "lines, emoji, RTL": true,
     "4,000 characters": true,
     "site button works without Verenu": true
@@ -102,6 +110,7 @@
     "site saw nothing": true,
     "caret after text": true,
     "undo": true,
+    "box never focused": true,
     "lines, emoji, RTL": true,
     "4,000 characters": true,
     "site button works without Verenu": true
@@ -115,6 +124,7 @@
     "site saw nothing": true,
     "caret after text": true,
     "undo": true,
+    "box never focused": true,
     "lines, emoji, RTL": true,
     "4,000 characters": true,
     "site button works without Verenu": true
@@ -128,6 +138,7 @@
     "site saw nothing": true,
     "caret after text": true,
     "undo": true,
+    "box never focused": true,
     "lines, emoji, RTL": true,
     "4,000 characters": true,
     "site button works without Verenu": true
@@ -141,6 +152,7 @@
     "site saw nothing": true,
     "caret after text": true,
     "undo": true,
+    "box never focused": true,
     "lines, emoji, RTL": true,
     "4,000 characters": true,
     "site button works without Verenu": true
@@ -154,6 +166,7 @@
     "site saw nothing": true,
     "caret after text": true,
     "undo": true,
+    "box never focused": true,
     "lines, emoji, RTL": true,
     "4,000 characters": true,
     "site button works without Verenu": true
@@ -167,6 +180,7 @@
     "site saw nothing": true,
     "caret after text": true,
     "undo": true,
+    "box never focused": true,
     "lines, emoji, RTL": true,
     "4,000 characters": true,
     "site button works without Verenu": true
@@ -180,6 +194,7 @@
     "site saw nothing": true,
     "caret after text": true,
     "undo": true,
+    "box never focused": true,
     "lines, emoji, RTL": true,
     "4,000 characters": true,
     "site button works without Verenu": true
@@ -193,6 +208,7 @@
     "site saw nothing": true,
     "caret after text": true,
     "undo": true,
+    "box never focused": true,
     "lines, emoji, RTL": true,
     "4,000 characters": true,
     "site button works without Verenu": true
@@ -206,6 +222,7 @@
     "site saw nothing": true,
     "caret after text": true,
     "undo": true,
+    "box never focused": true,
     "lines, emoji, RTL": true,
     "4,000 characters": true,
     "site button works without Verenu": true
@@ -219,6 +236,7 @@
     "site saw nothing": true,
     "caret after text": true,
     "undo": true,
+    "box never focused": true,
     "lines, emoji, RTL": true,
     "4,000 characters": true,
     "site button works without Verenu": true
@@ -232,6 +250,7 @@
     "site saw nothing": true,
     "caret after text": true,
     "undo": true,
+    "box never focused": true,
     "lines, emoji, RTL": true,
     "4,000 characters": true,
     "site button works without Verenu": true
@@ -245,6 +264,7 @@
     "site saw nothing": true,
     "caret after text": true,
     "undo": true,
+    "box never focused": true,
     "lines, emoji, RTL": true,
     "4,000 characters": true,
     "site button works without Verenu": true
@@ -258,6 +278,7 @@
     "site saw nothing": true,
     "caret after text": true,
     "undo": true,
+    "box never focused": true,
     "lines, emoji, RTL": true,
     "4,000 characters": true,
     "site button works without Verenu": true
@@ -271,6 +292,7 @@
     "site saw nothing": true,
     "caret after text": true,
     "undo": true,
+    "box never focused": true,
     "lines, emoji, RTL": true,
     "4,000 characters": true,
     "site button works without Verenu": true
@@ -284,6 +306,7 @@
     "site saw nothing": true,
     "caret after text": true,
     "undo": true,
+    "box never focused": true,
     "lines, emoji, RTL": true,
     "4,000 characters": true,
     "site button works without Verenu": true
@@ -297,6 +320,7 @@
     "site saw nothing": true,
     "caret after text": true,
     "undo": true,
+    "box never focused": true,
     "lines, emoji, RTL": true,
     "4,000 characters": true,
     "site button works without Verenu": true
@@ -310,6 +334,7 @@
     "site saw nothing": true,
     "caret after text": true,
     "undo": true,
+    "box never focused": true,
     "lines, emoji, RTL": true,
     "4,000 characters": true,
     "site button works without Verenu": true
@@ -323,6 +348,7 @@
     "site saw nothing": true,
     "caret after text": true,
     "undo": true,
+    "box never focused": true,
     "lines, emoji, RTL": true,
     "4,000 characters": true,
     "site button works without Verenu": true
@@ -336,6 +362,7 @@
     "site saw nothing": true,
     "caret after text": true,
     "undo": true,
+    "box never focused": true,
     "lines, emoji, RTL": true,
     "4,000 characters": true,
     "site button works without Verenu": true
@@ -349,6 +376,7 @@
     "site saw nothing": true,
     "caret after text": true,
     "undo": true,
+    "box never focused": true,
     "lines, emoji, RTL": true,
     "4,000 characters": true,
     "site button works without Verenu": true
@@ -362,6 +390,7 @@
     "site saw nothing": true,
     "caret after text": true,
     "undo": true,
+    "box never focused": true,
     "lines, emoji, RTL": true,
     "4,000 characters": true,
     "site button works without Verenu": true
@@ -375,6 +404,7 @@
     "site saw nothing": true,
     "caret after text": true,
     "undo": true,
+    "box never focused": true,
     "lines, emoji, RTL": true,
     "4,000 characters": true,
     "site button works without Verenu": true
@@ -388,6 +418,7 @@
     "site saw nothing": true,
     "caret after text": true,
     "undo": true,
+    "box never focused": true,
     "lines, emoji, RTL": true,
     "4,000 characters": true,
     "site button works without Verenu": true
@@ -401,6 +432,7 @@
     "site saw nothing": true,
     "caret after text": true,
     "undo": true,
+    "box never focused": true,
     "lines, emoji, RTL": true,
     "4,000 characters": true,
     "site button works without Verenu": true
@@ -414,6 +446,7 @@
     "site saw nothing": true,
     "caret after text": true,
     "undo": true,
+    "box never focused": true,
     "lines, emoji, RTL": true,
     "4,000 characters": true,
     "site button works without Verenu": true
@@ -427,6 +460,7 @@
     "site saw nothing": true,
     "caret after text": true,
     "undo": true,
+    "box never focused": true,
     "lines, emoji, RTL": true,
     "4,000 characters": true,
     "site button works without Verenu": true
@@ -440,6 +474,7 @@
     "site saw nothing": true,
     "caret after text": true,
     "undo": true,
+    "box never focused": true,
     "lines, emoji, RTL": true,
     "4,000 characters": true,
     "site button works without Verenu": true
@@ -453,6 +488,7 @@
     "site saw nothing": true,
     "caret after text": true,
     "undo": true,
+    "box never focused": true,
     "lines, emoji, RTL": true,
     "4,000 characters": true,
     "site button works without Verenu": true
@@ -465,6 +501,7 @@
     "text once in model": true,
     "site saw nothing": true,
     "caret after text": true,
+    "box never focused": true,
     "lines, emoji, RTL": true,
     "4,000 characters": true,
     "site button works without Verenu": true
@@ -987,210 +1024,6 @@
   {
    "group": "Text box",
    "name": "button in a dialog over a link",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "group": "Text box",
-   "name": "textarea: box never clicked",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "group": "Text box",
-   "name": "input type=text: box never clicked",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "group": "Text box",
-   "name": "input type=search: box never clicked",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "group": "Text box",
-   "name": "input type=url: box never clicked",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "group": "Text box",
-   "name": "input type=tel: box never clicked",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "group": "Text box",
-   "name": "contenteditable: box never clicked",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "group": "Text box",
-   "name": "contenteditable=plaintext-only: box never clicked",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "group": "Text box",
-   "name": "Lexical: box never clicked",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "group": "Text box",
-   "name": "ProseMirror (Enter sends): box never clicked",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "group": "Text box",
-   "name": "TipTap (Enter sends): box never clicked",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "group": "Text box",
-   "name": "Slate: box never clicked",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "group": "Text box",
-   "name": "Quill: box never clicked",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "group": "Text box",
-   "name": "Draft.js: box never clicked",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "group": "Text box",
-   "name": "CKEditor 5: box never clicked",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "group": "Text box",
-   "name": "TinyMCE (iframe): box never clicked",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "group": "Text box",
-   "name": "CodeMirror 5: box never clicked",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "group": "Text box",
-   "name": "CodeMirror 6: box never clicked",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "group": "Text box",
-   "name": "Monaco (EditContext): box never clicked",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "group": "Text box",
-   "name": "Monaco (textarea): box never clicked",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "group": "Text box",
-   "name": "Ace: box never clicked",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "group": "Text box",
-   "name": "Trix: box never clicked",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "group": "Text box",
-   "name": "React controlled textarea: box never clicked",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "group": "Text box",
-   "name": "React, renders every 50 ms: box never clicked",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "group": "Text box",
-   "name": "Vue textarea: box never clicked",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "group": "Text box",
-   "name": "Svelte bound textarea: box never clicked",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "group": "Text box",
-   "name": "Angular reactive form: box never clicked",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "group": "Text box",
-   "name": "open shadow DOM, two levels: box never clicked",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "group": "Text box",
-   "name": "closed shadow DOM, two levels: box never clicked",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "group": "Text box",
-   "name": "contenteditable in closed shadow DOM: box never clicked",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "group": "Text box",
-   "name": "same-origin iframe: box never clicked",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "group": "Text box",
-   "name": "srcdoc iframe: box never clicked",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "group": "Text box",
-   "name": "about:blank iframe: box never clicked",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "group": "Text box",
-   "name": "button in iframe, box outside: box never clicked",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "group": "Text box",
-   "name": "designMode iframe: box never clicked",
    "ok": true,
    "error": ""
   },

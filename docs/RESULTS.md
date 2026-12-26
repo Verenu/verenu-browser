@@ -1,53 +1,54 @@
 # Test results
 
-Written by `npm run results`. 438 of 438 checks passed, in Chromium with a fake Verenu host.
+Written by `npm run results`. 441 of 441 checks passed, in Chromium with a fake Verenu host.
 
 ## Text boxes
 
 Each row is a page with the real library. "Text once in model" reads the editor's own state, not the page. "Caret" types a
 character afterwards and looks where it goes. "Undo" presses Ctrl+Z until the old text is back, at most four times. "Site button"
-turns Verenu off and checks that the site gets every event of the click. "n/a" means that the box has one line, or that the page
+turns Verenu off and checks that the site gets every event of the click. "Box never focused" opens the page and uses only the
+microphone button, once with an empty box and once with text in it. "n/a" means that the box has one line, or that the page
 replaces the box and with it the undo history.
 
-| Box | button found | text once in model | site saw nothing | caret after text | undo | lines, emoji, RTL | 4,000 characters | site button works without Verenu |
-|---|---|---|---|---|---|---|---|---|
-| textarea | pass | pass | pass | pass | pass | pass | pass | pass |
-| input type=text | pass | pass | pass | pass | pass | n/a | n/a | pass |
-| input type=search | pass | pass | pass | pass | pass | n/a | n/a | pass |
-| input type=url | pass | pass | pass | pass | pass | n/a | n/a | pass |
-| input type=tel | pass | pass | pass | pass | pass | n/a | n/a | pass |
-| input type=email | pass | pass | pass | pass | pass | n/a | n/a | pass |
-| input type=number | pass | pass | pass | pass | pass | n/a | n/a | pass |
-| contenteditable | pass | pass | pass | pass | pass | pass | pass | pass |
-| contenteditable=plaintext-only | pass | pass | pass | pass | pass | pass | pass | pass |
-| Lexical | pass | pass | pass | pass | pass | pass | pass | pass |
-| ProseMirror (Enter sends) | pass | pass | pass | pass | pass | pass | pass | pass |
-| TipTap (Enter sends) | pass | pass | pass | pass | pass | pass | pass | pass |
-| Slate | pass | pass | pass | pass | pass | pass | pass | pass |
-| Quill | pass | pass | pass | pass | pass | pass | pass | pass |
-| Draft.js | pass | pass | pass | pass | pass | pass | pass | pass |
-| CKEditor 5 | pass | pass | pass | pass | pass | pass | pass | pass |
-| TinyMCE (iframe) | pass | pass | pass | pass | pass | pass | pass | pass |
-| CodeMirror 5 | pass | pass | pass | pass | pass | pass | pass | pass |
-| CodeMirror 6 | pass | pass | pass | pass | pass | pass | pass | pass |
-| Monaco (EditContext) | pass | pass | pass | pass | pass | pass | pass | pass |
-| Monaco (textarea) | pass | pass | pass | pass | pass | pass | pass | pass |
-| Ace | pass | pass | pass | pass | pass | pass | pass | pass |
-| Trix | pass | pass | pass | pass | pass | pass | pass | pass |
-| React controlled textarea | pass | pass | pass | pass | pass | pass | pass | pass |
-| React, renders every 50 ms | pass | pass | pass | pass | pass | pass | pass | pass |
-| Vue textarea | pass | pass | pass | pass | pass | pass | pass | pass |
-| Svelte bound textarea | pass | pass | pass | pass | pass | pass | pass | pass |
-| Angular reactive form | pass | pass | pass | pass | pass | pass | pass | pass |
-| open shadow DOM, two levels | pass | pass | pass | pass | pass | pass | pass | pass |
-| closed shadow DOM, two levels | pass | pass | pass | pass | pass | pass | pass | pass |
-| contenteditable in closed shadow DOM | pass | pass | pass | pass | pass | pass | pass | pass |
-| same-origin iframe | pass | pass | pass | pass | pass | pass | pass | pass |
-| srcdoc iframe | pass | pass | pass | pass | pass | pass | pass | pass |
-| about:blank iframe | pass | pass | pass | pass | pass | pass | pass | pass |
-| button in iframe, box outside | pass | pass | pass | pass | pass | pass | pass | pass |
-| designMode iframe | pass | pass | pass | pass | pass | pass | pass | pass |
-| 10,000 nodes, composer replaced every 50 ms | pass | pass | pass | pass | n/a | pass | pass | pass |
+| Box | button found | text once in model | site saw nothing | caret after text | undo | box never focused | lines, emoji, RTL | 4,000 characters | site button works without Verenu |
+|---|---|---|---|---|---|---|---|---|---|
+| textarea | pass | pass | pass | pass | pass | pass | pass | pass | pass |
+| input type=text | pass | pass | pass | pass | pass | pass | n/a | n/a | pass |
+| input type=search | pass | pass | pass | pass | pass | pass | n/a | n/a | pass |
+| input type=url | pass | pass | pass | pass | pass | pass | n/a | n/a | pass |
+| input type=tel | pass | pass | pass | pass | pass | pass | n/a | n/a | pass |
+| input type=email | pass | pass | pass | pass | pass | pass | n/a | n/a | pass |
+| input type=number | pass | pass | pass | pass | pass | pass | n/a | n/a | pass |
+| contenteditable | pass | pass | pass | pass | pass | pass | pass | pass | pass |
+| contenteditable=plaintext-only | pass | pass | pass | pass | pass | pass | pass | pass | pass |
+| Lexical | pass | pass | pass | pass | pass | pass | pass | pass | pass |
+| ProseMirror (Enter sends) | pass | pass | pass | pass | pass | pass | pass | pass | pass |
+| TipTap (Enter sends) | pass | pass | pass | pass | pass | pass | pass | pass | pass |
+| Slate | pass | pass | pass | pass | pass | pass | pass | pass | pass |
+| Quill | pass | pass | pass | pass | pass | pass | pass | pass | pass |
+| Draft.js | pass | pass | pass | pass | pass | pass | pass | pass | pass |
+| CKEditor 5 | pass | pass | pass | pass | pass | pass | pass | pass | pass |
+| TinyMCE (iframe) | pass | pass | pass | pass | pass | pass | pass | pass | pass |
+| CodeMirror 5 | pass | pass | pass | pass | pass | pass | pass | pass | pass |
+| CodeMirror 6 | pass | pass | pass | pass | pass | pass | pass | pass | pass |
+| Monaco (EditContext) | pass | pass | pass | pass | pass | pass | pass | pass | pass |
+| Monaco (textarea) | pass | pass | pass | pass | pass | pass | pass | pass | pass |
+| Ace | pass | pass | pass | pass | pass | pass | pass | pass | pass |
+| Trix | pass | pass | pass | pass | pass | pass | pass | pass | pass |
+| React controlled textarea | pass | pass | pass | pass | pass | pass | pass | pass | pass |
+| React, renders every 50 ms | pass | pass | pass | pass | pass | pass | pass | pass | pass |
+| Vue textarea | pass | pass | pass | pass | pass | pass | pass | pass | pass |
+| Svelte bound textarea | pass | pass | pass | pass | pass | pass | pass | pass | pass |
+| Angular reactive form | pass | pass | pass | pass | pass | pass | pass | pass | pass |
+| open shadow DOM, two levels | pass | pass | pass | pass | pass | pass | pass | pass | pass |
+| closed shadow DOM, two levels | pass | pass | pass | pass | pass | pass | pass | pass | pass |
+| contenteditable in closed shadow DOM | pass | pass | pass | pass | pass | pass | pass | pass | pass |
+| same-origin iframe | pass | pass | pass | pass | pass | pass | pass | pass | pass |
+| srcdoc iframe | pass | pass | pass | pass | pass | pass | pass | pass | pass |
+| about:blank iframe | pass | pass | pass | pass | pass | pass | pass | pass | pass |
+| button in iframe, box outside | pass | pass | pass | pass | pass | pass | pass | pass | pass |
+| designMode iframe | pass | pass | pass | pass | pass | pass | pass | pass | pass |
+| 10,000 nodes, composer replaced every 50 ms | pass | pass | pass | pass | n/a | pass | pass | pass | pass |
 
 ## Buttons
 
@@ -163,40 +164,6 @@ replaces the box and with it the undo history.
 | box in a faded out panel | pass |
 | drawer that closes while recording: offers Copy | pass |
 | button in a dialog over a link | pass |
-| textarea: box never clicked | pass |
-| input type=text: box never clicked | pass |
-| input type=search: box never clicked | pass |
-| input type=url: box never clicked | pass |
-| input type=tel: box never clicked | pass |
-| contenteditable: box never clicked | pass |
-| contenteditable=plaintext-only: box never clicked | pass |
-| Lexical: box never clicked | pass |
-| ProseMirror (Enter sends): box never clicked | pass |
-| TipTap (Enter sends): box never clicked | pass |
-| Slate: box never clicked | pass |
-| Quill: box never clicked | pass |
-| Draft.js: box never clicked | pass |
-| CKEditor 5: box never clicked | pass |
-| TinyMCE (iframe): box never clicked | pass |
-| CodeMirror 5: box never clicked | pass |
-| CodeMirror 6: box never clicked | pass |
-| Monaco (EditContext): box never clicked | pass |
-| Monaco (textarea): box never clicked | pass |
-| Ace: box never clicked | pass |
-| Trix: box never clicked | pass |
-| React controlled textarea: box never clicked | pass |
-| React, renders every 50 ms: box never clicked | pass |
-| Vue textarea: box never clicked | pass |
-| Svelte bound textarea: box never clicked | pass |
-| Angular reactive form: box never clicked | pass |
-| open shadow DOM, two levels: box never clicked | pass |
-| closed shadow DOM, two levels: box never clicked | pass |
-| contenteditable in closed shadow DOM: box never clicked | pass |
-| same-origin iframe: box never clicked | pass |
-| srcdoc iframe: box never clicked | pass |
-| about:blank iframe: box never clicked | pass |
-| button in iframe, box outside: box never clicked | pass |
-| designMode iframe: box never clicked | pass |
 
 ## Permission
 
