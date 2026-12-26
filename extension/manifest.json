@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "Verenu for Chrome",
+  "version": "0.1.0",
+  "description": "Click a website's own dictation button and Verenu does the dictation, on your computer.",
+  "minimum_chrome_version": "119",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAvanK7k3PjkluGXBewtQUHELLdS/BrCCjTioH8aBRB8M95V9SrbEh4fdyffxJQpL3HGxQOfllVUq6sGnj7as3WfrpcSCZ5zpxqVQ2lypceo6k2keI47uSEH+Wn2nabWK4qLnv9IJ2TDqOvQoi1lZnSfCtiNny/D2fyYAVv8pM1crIpQ4bMsB2aun2fDcu32evj2+whrnctK1ceMkuWk36pKnCel8fXzzpjj8afNBgGN0kyRkGmK8uZi7DsX/eh1OF9URb102+1mk0yPIUTl2VUAWoAJnrKIMMGYckU7BImThN2EvWgkDdgJIWO1uIArTliPoYIFcHiHykcv/AdEUIYwIDAQAB",
+  "icons": { "32": "icons/32.png", "128": "icons/128.png" },
+  "permissions": ["nativeMessaging", "storage", "scripting", "activeTab"],
+  "optional_host_permissions": ["https://*/*", "http://*/*"],
+  "incognito": "not_allowed",
+  "background": { "service_worker": "background/main.js", "type": "module" },
+  "action": { "default_title": "Verenu", "default_popup": "pages/popup.html" },
+  "commands": {
+    "dictate": { "description": "Dictate into the text box you are in, or stop dictating" }
+  },
+  "content_security_policy": {
+    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+  }
+}
