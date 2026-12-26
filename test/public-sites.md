@@ -4,8 +4,8 @@
 microphone calls were stubbed. Nothing was submitted. "Command" means that the page had no button to press, so the
 keyboard command was used.
 
-**Measured** says when. "before" rows (82) were measured before the last changes to detection, text boxes and insertion, and
-were not repeated. "after" rows (29) were repeated with them. A timeout or a blocked page is not a pass.
+**Measured** says when. "before" rows (76) were measured before the last changes to detection, text boxes and insertion, and
+were not repeated. "after" rows (35) were repeated with them. A timeout or a blocked page is not a pass.
 
 | Site | Button found | Wrong buttons | Text once in the box | Site saw nothing | Site's own works without Verenu | Measured | Notes |
 |---|---|---|---|---|---|---|---|
@@ -59,14 +59,14 @@ were not repeated. "after" rows (29) were repeated with them. A timeout or a blo
 | [Syncfusion Speech to Text](https://ej2.syncfusion.com/demos/speech-to-text/default/) | yes | none | yes (button) | yes | yes | after |  |
 | [AI Elements speech input](https://elements.ai-sdk.dev/components/speech-input) | left alone | none | not taken over | - | not measured | after | its only text box is in a closed panel, so the site keeps its button |
 | [assistant-ui](https://www.assistant-ui.com/) | yes | none | yes (button) | yes | yes | after | the first mic on the page is part of a picture and takes no clicks; the live chat below it was tested |
-| [Deep Chat](https://deepchat.dev/) | yes | none | yes (button) | yes | yes | before | open shadow DOM |
-| [DevExtreme SpeechToText](https://js.devexpress.com/Vue/Demos/WidgetsGallery/Demo/SpeechToText/Overview/MaterialBlueDark/) | yes | none | yes (button) | yes | yes | before | button and box are in an iframe |
-| [Telerik ASP.NET Core](https://demos.telerik.com/aspnet-core/speechtotextbutton) | yes | none | yes (button) | yes | yes | before |  |
-| [Notevibes](https://notevibes.com/speech-to-text) | yes | none | yes (button) | yes | yes | before |  |
+| [Deep Chat](https://deepchat.dev/) | yes | none | yes (button) | yes | yes | after | open shadow DOM |
+| [DevExtreme SpeechToText](https://js.devexpress.com/Vue/Demos/WidgetsGallery/Demo/SpeechToText/Overview/MaterialBlueDark/) | yes | none | yes (button) | yes | yes | after | button and box are in an iframe |
+| [Telerik ASP.NET Core](https://demos.telerik.com/aspnet-core/speechtotextbutton) | yes | none | yes (button) | yes | yes | after |  |
+| [Notevibes](https://notevibes.com/speech-to-text) | yes | none | yes (button) | yes | yes | after |  |
 | [Superwhisper web](https://superwhisper.com/voice-to-text-online) | no, left alone | none that can start (1 wide FAQ row matches) | no box for it | - | - | before | results are not in a text box |
-| [Laxis](https://www.laxis.com/tools/voice-to-text/) | yes | none that can start (4 wide FAQ rows match) | yes (button) | yes | yes | before |  |
+| [Laxis](https://www.laxis.com/tools/voice-to-text/) | yes | none that can start (4 wide FAQ rows match) | yes (button) | yes | yes | after |  |
 | [DeepAI voice](https://deepai.org/voice) | none on page | none | no box | - | - | before | voice calls only, left alone |
-| [Lexical playground](https://playground.lexical.dev/) | yes | none | yes (button) | yes | yes | before |  |
+| [Lexical playground](https://playground.lexical.dev/) | yes | none | yes (button) | yes | yes | after |  |
 | [ProseMirror](https://prosemirror.net/examples/basic/) | none on page | none | yes (command) | - | - | before |  |
 | [TipTap template](https://template.tiptap.dev/preview/templates/simple) | none on page | none | yes (command) | - | - | before |  |
 | [Slate](https://www.slatejs.org/examples/richtext) | none on page | none | yes (command) | - | - | before |  |
