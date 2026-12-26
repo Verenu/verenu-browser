@@ -36,11 +36,13 @@ The extension does not run in Incognito, so it never remembers a site from there
 
 ## Privacy and security
 
-- There is no analytics, no remote code and no network request. The content security policy blocks them.
-- A page cannot start a recording. Only a real click or key press on a visible dictation button counts,
-  and only on a site you allowed. An embedded frame from another site needs its own permission, for each
+- There is no analytics, no remote code and no network request. For the extension's own pages and its service
+  worker, the content security policy also blocks them.
+- A page cannot start a recording without your click or key press. It has to be on what looks like a dictation
+  button, and on a site you allowed. A site you allowed can still disguise its button, so only allow sites you
+  trust. An embedded frame from another site needs its own permission, for each
   page it is embedded in.
-- The page gets the text only by it arriving in the text box, always as plain text.
+- The site gets the text you dictate there, like text you type. It arrives in the text box, always as plain text.
 - The access token stays in the extension's service worker. Content scripts and pages cannot read it.
 - The page must not have moved the button under the pointer, moved the focus to it, or made it see-through
   over another button. If it hides or removes our recording pill, the recording is cancelled.
@@ -111,6 +113,7 @@ A new editor or widget needs a page in `test/pages`, a line in `test/patterns.mj
 - Text that a site cannot take, for example more than a field's maximum length, is offered with a
   **Copy text** button.
 - Plate drops the spaces around the text, so it can run into the word next to it.
+- If you close the question about a site without an answer, clicks there go to the site for a minute.
 - Turning off all sites also takes back the permission for single sites. Chrome does that; turn them on again
   in the popup.
 - A frame from another site only works if you turned on all sites, or that site as well.
