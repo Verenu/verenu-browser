@@ -25,6 +25,7 @@
     "@tiptap/core": "^3.35.3",
     "@tiptap/starter-kit": "^3.35.3",
     "@types/chrome": "^0.3.10",
+    "ace-builds": "^1.45.2",
     "ckeditor5": "^49.3.2",
     "codemirror": "^6.0.2",
     "codemirror5": "npm:codemirror@^5.65.21",

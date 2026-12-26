@@ -25,6 +25,7 @@ export const PATTERNS = [
   { name: 'CodeMirror 6', path: 'codemirror6' },
   { name: 'Monaco (EditContext)', path: 'monaco' },
   { name: 'Monaco (textarea)', path: 'monaco?textarea' },
+  { name: 'Ace', path: 'ace' },
   { name: 'Trix', path: 'trix' },
   { name: 'React controlled textarea', path: 'react' },
   { name: 'React, renders every 50 ms', path: 'react?busy' },

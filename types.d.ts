@@ -21,7 +21,7 @@ declare var verenu: {
     judge(facts: Facts): boolean;
     buttonFrom(start: Element | null): Element | null;
     deepestAt(el: Element | null, x: number, y: number): Element | null;
-    isOnTop(button: Element, x: number, y: number): boolean;
+    isOnTop(button: Element, x: number, y: number, touch: boolean): boolean;
     isVague(button: Element): boolean;
     isVisible(button: Element): boolean;
     parent(node: Node): Node | null;

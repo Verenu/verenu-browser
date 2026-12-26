@@ -210,15 +210,17 @@
 
   /**
    * No other control shows through the button at this point. Looks down until
-   * something hides what is below, such as a dialog.
-   * @param {Element} button @param {number} x @param {number} y
+   * something hides what is below, such as a dialog. A finger gives no sign that
+   * the button just jumped there, so for touch nothing may be below at all.
+   * @param {Element} button @param {number} x @param {number} y @param {boolean} touch
    */
-  function isOnTop(button, x, y) {
+  function isOnTop(button, x, y, touch) {
     const around = new Set();
     for (let node = /** @type {Node | null} */ (button); node; node = parent(node)) around.add(node);
     for (const el of document.elementsFromPoint(x, y)) {
       if (el instanceof HTMLFormElement) continue;
       if (!around.has(el) && !button.contains(el) && el.matches(`${BUTTON}, label, video, iframe`)) return false;
+      if (touch) continue;
       const { backgroundColor, clipPath, maskImage } = getComputedStyle(el);
       if (backgroundColor.startsWith('rgb(') && clipPath === 'none' && maskImage === 'none' && opacityOf(el) === 1) return true;
     }

@@ -401,7 +401,7 @@ for (const pattern of PATTERNS.filter((p) => p.undo !== false && !p.start)) {
     await dictate(t.browser, t.page);
     let got;
     // These have a caret of their own from the start, before the text.
-    const want = /TinyMCE|CodeMirror 5|Monaco/.test(pattern.name) ? 'Hello from Verenu. Alpha' : 'Alpha Hello from Verenu.';
+    const want = /TinyMCE|CodeMirror 5|Monaco|Ace/.test(pattern.name) ? 'Hello from Verenu. Alpha' : 'Alpha Hello from Verenu.';
     await until(async () => (got = await text(t.page)) === want, 'the text', 2500).catch(() => { throw new Error(JSON.stringify(got)); });
   });
 }

@@ -166,6 +166,8 @@
   const SITES = {
     // "Start voice recording" is a voice message elsewhere; here it is transcribed into the draft.
     'huggingface.co': { button: 'button[aria-label="Start voice recording"]' },
+    // A picture of a microphone in the instructions.
+    'dictation.io': { ignore: 'img.bars' },
     // The picture is called micoff2.png.
     'speechnotes.co': { button: '#start_button', box: '#results_box' },
   };

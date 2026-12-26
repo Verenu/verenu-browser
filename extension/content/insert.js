@@ -51,18 +51,28 @@
   function aroundDrawnCaret(frame) {
     const caret = frame.querySelector('.CodeMirror-cursor, .cursor, .ace_cursor')?.getBoundingClientRect();
     if (!caret) return ['', ''];
-    // Just beside the caret, because it can lie on top of the text.
-    for (const x of [caret.left - 1, caret.left + 1]) {
-      const at = frame.ownerDocument.caretRangeFromPoint(x, caret.top + caret.height / 2);
-      const line = at?.startContainer.parentElement?.closest('.CodeMirror-line, .view-line, .ace_line');
-      if (!at || !line) continue;
-      const before = frame.ownerDocument.createRange();
-      before.setStart(line, 0);
-      before.setEnd(at.startContainer, at.startOffset);
-      const left = before.toString();
-      return [left.at(-1) ?? '', line.textContent?.[left.length] ?? ''];
+    const middle = caret.top + caret.height / 2;
+    const onRow = (/** @type {DOMRect} */ r) => r.top <= middle && r.bottom >= middle;
+    let before = '';
+    let after = '';
+    // By measuring, because lines may ignore the pointer and so caretRangeFromPoint.
+    for (const line of frame.querySelectorAll('.CodeMirror-line, .view-line, .ace_line')) {
+      if (!onRow(line.getBoundingClientRect())) continue;
+      const texts = frame.ownerDocument.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+      for (let node = /** @type {Text | null} */ (texts.nextNode()); node; node = /** @type {Text | null} */ (texts.nextNode())) {
+        let offset = 0;
+        for (const letter of node.data) {
+          const range = frame.ownerDocument.createRange();
+          range.setStart(node, offset);
+          range.setEnd(node, offset += letter.length);
+          const at = range.getBoundingClientRect();
+          if (!at.width || !onRow(at)) continue;
+          if (Math.abs(at.right - caret.left) < 3) before = letter;
+          if (Math.abs(at.left - caret.left) < 3) after = letter;
+        }
+      }
     }
-    return ['', ''];
+    return [before, after];
   }
 
   /** @param {HTMLElement} box */
@@ -184,6 +194,21 @@
     return false;
   }
 
+  // BlockNote and Plate read a plain paste as Markdown and drop the spaces around it.
+  const TRIMS_PASTE = '.bn-editor, .slate-editor';
+  /** @param {HTMLElement} box @param {string} text */
+  async function insertTrimmed(box, text) {
+    for (const piece of pieces(text)) {
+      if (/^\s/.test(piece)) {
+        type(box, ' ');
+        await settle();
+      }
+      if (!await place(box, piece.trim())) return false;
+    }
+    if (text.endsWith(' ')) type(box, ' ');
+    return true;
+  }
+
   /**
    * @param {HTMLElement} box @param {string} text @param {Range | null} saved where the caret was
    * @returns {Promise<boolean>} whether all of the text is in the box
@@ -192,6 +217,7 @@
     await focus(box, saved);
     if (box.localName === 'input') text = text.replace(/\s*\n\s*/g, ' ');
     text = spaced(text, ...around(box));
+    if (box.matches(TRIMS_PASTE)) return insertTrimmed(box, text);
     for (const piece of isField(box) && frameOf(box) === box ? [text] : pieces(text)) {
       if (!await place(box, piece)) return false;
     }

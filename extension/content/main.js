@@ -137,7 +137,7 @@
     if (event.type === 'keydown') return tabbedTo === button;
     if (!(event instanceof MouseEvent) || !(event.detail + event.clientX + event.clientY)) return true;
     if (event.type === 'pointerdown' && !hover && button.getRootNode() === document) return false;
-    return detect.isOnTop(button, event.clientX, event.clientY);
+    return detect.isOnTop(button, event.clientX, event.clientY, /** @type {any} */ (event).pointerType === 'touch');
   }
   /** While we record, the site may relabel the button we started from. @param {Event} event */
   const sameButton = (event) => (dictation?.button && event.composedPath().includes(dictation.button) ? dictation.button : null);
