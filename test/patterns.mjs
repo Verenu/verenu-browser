@@ -54,9 +54,18 @@ export async function frameWith(page, name) {
 export async function point(page, part) {
   return until(async () => {
     for (const frame of page.frames()) {
-      const handle = (await frame.evaluateHandle((p) => window.parts?.[p], part).catch(() => null))?.asElement();
-      const box = await handle?.boundingBox().catch(() => null);
-      if (box) return [box.x + box.width / 2, box.y + box.height / 2];
+      // In one step, because some pages replace their elements all the time.
+      const at = await frame.evaluate((p) => {
+        const el = window.parts?.[p];
+        if (!el?.isConnected) return null;
+        const { x, y, width, height } = el.getBoundingClientRect();
+        const outer = el.ownerDocument === document ? null : el.ownerDocument.defaultView.frameElement;
+        const offset = outer ? [outer.getBoundingClientRect().x + outer.clientLeft, outer.getBoundingClientRect().y + outer.clientTop] : [0, 0];
+        return [x + width / 2 + offset[0], y + height / 2 + offset[1]];
+      }, part).catch(() => null);
+      if (!at) continue;
+      const own = frame.parentFrame() ? await (await frame.frameElement()).boundingBox() : null;
+      return [at[0] + (own?.x ?? 0), at[1] + (own?.y ?? 0)];
     }
     return null;
   }, `the ${part}`);
