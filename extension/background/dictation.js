@@ -86,18 +86,23 @@ let question = null;
  */
 async function ask(site, port) {
   if (question) return 'ask';
+  /** @type {(windowId: number) => void} */
+  let closed = () => {};
   /** @type {number | undefined} */
-  let windowId;
+  let ours;
   try {
     return await new Promise((resolve, reject) => {
       question = { site, settle: resolve };
       port.onDisconnect.addListener(() => resolve('ask'));
+      closed = (windowId) => windowId === ours && resolve('ask');
+      chrome.windows.onRemoved.addListener(closed);
       chrome.windows.create({ url: 'pages/confirm.html', type: 'popup', width: 440, height: 300, focused: true })
-        .then((window) => (windowId = window?.id), reject);
+        .then((window) => (ours = window?.id), reject);
     });
   } finally {
     question = null;
-    if (windowId) chrome.windows.remove(windowId).catch(() => {});
+    chrome.windows.onRemoved.removeListener(closed);
+    if (ours) chrome.windows.remove(ours).catch(() => {});
   }
 }
 
@@ -112,5 +117,4 @@ export function answer(port) {
     await decide(site.key, decision);
     settle(decision);
   });
-  port.onDisconnect.addListener(() => settle('ask'));
 }

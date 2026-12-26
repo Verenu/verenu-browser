@@ -34,7 +34,20 @@
     if (!box.isConnected || asBox(box) !== box) return false;
     const frame = frameOf(box);
     const { width, height } = frame.getBoundingClientRect();
-    return width >= 20 && height >= 8 && frame.checkVisibility({ visibilityProperty: true });
+    if (width < 20 || height < 8) return false;
+    for (let el = /** @type {Element | null | undefined} */ (frame); el; el = outerFrame(el)) {
+      if (!el.checkVisibility({ visibilityProperty: true })) return false;
+    }
+    return true;
+  }
+
+  /** The iframe an element is in, if this script may touch it. @param {Element} el */
+  function outerFrame(el) {
+    try {
+      return el.ownerDocument.defaultView?.frameElement;
+    } catch {
+      return null;
+    }
   }
 
   /** The outermost document this script may touch. */
@@ -75,13 +88,11 @@
   /** Position in the outermost document. @param {Element} el */
   function rectOf(el) {
     let { left, top, width, height } = el.getBoundingClientRect();
-    try {
-      for (let frame = el.ownerDocument.defaultView?.frameElement; frame; frame = frame.ownerDocument.defaultView?.frameElement) {
-        const outer = frame.getBoundingClientRect();
-        left += outer.left;
-        top += outer.top;
-      }
-    } catch {}
+    for (let frame = outerFrame(el); frame; frame = outerFrame(frame)) {
+      const outer = frame.getBoundingClientRect();
+      left += outer.left;
+      top += outer.top;
+    }
     return new DOMRect(left, top, width, height);
   }
 

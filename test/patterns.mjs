@@ -2,7 +2,7 @@
 import { sleep, until } from './harness.mjs';
 
 const START = 'Alpha omega';
-/** @type {Array<{name: string, path: string, start?: string, text?: string, want?: string, lines?: boolean, frame?: boolean}>} */
+/** @type {Array<{name: string, path: string, start?: string, text?: string, want?: string, lines?: boolean, undo?: boolean}>} */
 export const PATTERNS = [
   { name: 'textarea', path: 'field?textarea' },
   { name: 'input type=text', path: 'field?text', lines: false },
@@ -39,7 +39,7 @@ export const PATTERNS = [
   { name: 'about:blank iframe', path: 'frame?blank' },
   { name: 'button in iframe, box outside', path: 'frame?button' },
   { name: 'designMode iframe', path: 'frame?designmode' },
-  { name: '10,000 nodes, composer replaced every 50 ms', path: 'hostile?rebuild' },
+  { name: '10,000 nodes, composer replaced every 50 ms', path: 'hostile?rebuild', undo: false },
 ];
 
 /** The frame in which a page script put `name` on window. */
@@ -69,7 +69,7 @@ export async function open(browser, url) {
   await frameWith(page, 'model');
   return page;
 }
-export const text = async (page) => (await frameWith(page, 'model')).evaluate('model.text()').then((t) => t?.replace(/\n$/, ''));
+export const text = async (page) => (await frameWith(page, 'model')).evaluate('model.text()').then((t) => t?.replace(/\n$/, '').replaceAll('\u00a0', ' '));
 export async function site(page) {
   for (const frame of page.frames()) {
     const seen = await frame.evaluate('window.parts?.mic && window.site').catch(() => null);
@@ -149,7 +149,8 @@ export async function check(browser, base, pattern) {
     const [head, tail] = pattern.start ? [want, ''] : ['Alpha beta gamma', ' omega'];
     return same(page, `${head}9${tail}`);
   });
-  await attempt('undo', async () => {
+  // A page that replaces its box throws the undo history away.
+  if (pattern.undo !== false) await attempt('undo', async () => {
     for (let i = 0; i < 4 && await text(page) !== start; i++) {
       await page.keyboard.press('Control+z');
       await sleep(80);

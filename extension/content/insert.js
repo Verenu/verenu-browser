@@ -125,8 +125,9 @@
 
   /** @param {HTMLElement} box @param {Range | null} saved */
   function focus(box, saved) {
+    const hadCaret = Boolean(rangeIn(box));
     if (globalThis.verenu.boxes.focused() !== box) box.focus({ preventScroll: true });
-    if (isField(box) || frameOf(box) !== box || rangeIn(box)) return;
+    if (isField(box) || frameOf(box) !== box || hadCaret) return;
     const range = saved?.startContainer.isConnected && box.contains(saved.commonAncestorContainer) ? saved : null;
     const selection = selectionOf(box);
     if (range) selection?.setBaseAndExtent(range.startContainer, range.startOffset, range.endContainer, range.endOffset);

@@ -50,17 +50,27 @@ export async function launch({ grant = ['https://*/*', 'http://*/*'], sites = {}
   control();
 
   const context = await chromium.launchPersistentContext(profile, {
-    channel: 'chromium', headless: true, viewport: { width: 1100, height: 800 },
+    channel: 'chromium', headless: true, viewport: { width: 1100, height: 800 }, hasTouch: true,
     args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`, ...args], ...rest,
   });
   const worker = async () => context.serviceWorkers()[0] ?? context.waitForEvent('serviceworker');
-  const store = async (values) => (await worker()).evaluate((v) => chrome.storage.local.set(v), values);
+  // null removes a value.
+  const store = async (values) => (await worker()).evaluate(async (all) => {
+    await chrome.storage.local.set(all);
+    await chrome.storage.local.remove(Object.keys(all).filter((key) => all[key] === null));
+  }, values);
   await until(async () => (await worker()).evaluate(async () => (await chrome.scripting?.getRegisteredContentScripts())?.length > 0 || !(await chrome.permissions.getAll()).origins?.length), 'content scripts');
-  await store({ sites, ...(connected && { token: 'ab'.repeat(32), paired: true }) });
+  /** Connected and with the sites given above, whatever earlier tests did. */
+  const reset = async () => {
+    control();
+    await store({ sites, ...(connected ? { token: 'ab'.repeat(32), paired: true } : { token: null, paired: null }) });
+  };
+  await reset();
 
   const log = () => (existsSync(join(dir, 'log.jsonl')) ? readFileSync(join(dir, 'log.jsonl'), 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []);
   return {
-    context, extension, control, store, worker, log, hostManifest,
+    context, control, store, reset, worker, log, hostManifest,
+    stored: async (key) => (await worker()).evaluate(async (k) => (await chrome.storage.local.get(k))[k] ?? null, key),
     ops: () => log().map((entry) => entry.op),
     clearLog: () => rmSync(join(dir, 'log.jsonl'), { force: true }),
     /** Runs a function next to our content scripts, in every frame of a tab. */
@@ -71,10 +81,16 @@ export async function launch({ grant = ['https://*/*', 'http://*/*'], sites = {}
         target: { tabId: ${tabId}, allFrames: true }, args: ${JSON.stringify(params)}, func: ${func},
       }).then((run) => run.map((r) => ({ frame: r.frameId, value: r.result })))`);
     },
+    /** What the keyboard command does. Scripts cannot press browser shortcuts. */
     async command(page) {
       const sw = await worker();
-      const tabId = await tabOf(sw, page);
-      await sw.evaluate((id) => chrome.tabs.sendMessage(id, { type: 'dictate' }), tabId);
+      await sw.evaluate((id) => chrome.commands.onCommand.dispatch('dictate', { id }), await tabOf(sw, page));
+    },
+    /** The toolbar popup, for the active tab. */
+    async popup() {
+      const opened = context.waitForEvent('page');
+      await (await worker()).evaluate(() => chrome.action.openPopup());
+      return opened;
     },
     async close() {
       await context.close();
@@ -107,7 +123,7 @@ export async function serve() {
   const server = createServer(async (request, response) => {
     const { pathname } = new URL(request.url, 'http://x');
     const [, name, kind] = /^\/([\w-]+)(?:\.(js|css))?$/.exec(pathname) ?? [];
-    const reply = (type, body) => response.writeHead(200, { 'content-type': `${type}; charset=utf-8` }).end(body);
+    const reply = (type, body) => response.writeHead(200, { 'content-type': `${type}; charset=utf-8`, 'access-control-allow-origin': '*' }).end(body);
     try {
       const html = join(HERE, 'pages', `${name}.html`);
       if (name && !kind && existsSync(html)) return reply('text/html', readFileSync(html));

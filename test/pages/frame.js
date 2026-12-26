@@ -2,6 +2,7 @@
 //   ?srcdoc, ?blank      the whole composer in a frame without a URL of its own
 //   ?same                the whole composer in a same-origin page
 //   ?other=<url>         the whole composer in a page from another origin
+//   ?sandbox             the whole composer in a frame without an origin
 //   ?button              only the button is in a frame
 //   ?designmode          only the box is in a frame, as old editors do
 import { composer, listen, MIC, model, parts } from './shell.js';
@@ -15,7 +16,8 @@ const textarea = (doc) => {
   model(() => el.value, (t) => { el.value = t; });
   return el;
 };
-if (query.has('other') || query.has('same')) {
+if (query.has('other') || query.has('same') || query.has('sandbox')) {
+  if (query.has('sandbox')) frame.setAttribute('sandbox', 'allow-scripts');
   frame.src = `${query.get('other') || location.origin}/field?textarea`;
   document.body.append(frame);
 } else if (query.has('srcdoc') || query.has('blank')) {
