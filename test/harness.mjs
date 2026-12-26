@@ -1,5 +1,5 @@
 // Starts Chromium with the extension and the fake host, in a profile of its own.
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { build } from 'esbuild';
@@ -46,7 +46,11 @@ export async function launch({ grant = ['https://*/*', 'http://*/*'], sites = {}
   writeFileSync(hostManifest, JSON.stringify({
     name: 'com.verenu.dictation', description: 'Fake Verenu', path: host, type: 'stdio', allowed_origins: [`${EXTENSION_URL}/`],
   }));
-  const control = (settings = {}) => writeFileSync(join(dir, 'control.json'), JSON.stringify(settings));
+  const control = (settings = {}) => {
+    // In one step, because the host may be reading it.
+    writeFileSync(join(dir, 'control.tmp'), JSON.stringify(settings));
+    renameSync(join(dir, 'control.tmp'), join(dir, 'control.json'));
+  };
   control();
 
   const context = await chromium.launchPersistentContext(profile, {

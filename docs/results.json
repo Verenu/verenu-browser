@@ -1,0 +1,979 @@
+{
+ "passed": 365,
+ "failed": 1,
+ "patterns": [
+  {
+   "name": "textarea",
+   "checks": {
+    "button found": true,
+    "text once in model": true,
+    "site saw nothing": true,
+    "caret after text": true,
+    "undo": true,
+    "lines, emoji, RTL": true,
+    "4,000 characters": true,
+    "site button works without Verenu": true
+   }
+  },
+  {
+   "name": "input type=text",
+   "checks": {
+    "button found": true,
+    "text once in model": true,
+    "site saw nothing": true,
+    "caret after text": true,
+    "undo": true,
+    "site button works without Verenu": true
+   }
+  },
+  {
+   "name": "input type=search",
+   "checks": {
+    "button found": true,
+    "text once in model": true,
+    "site saw nothing": true,
+    "caret after text": true,
+    "undo": true,
+    "site button works without Verenu": true
+   }
+  },
+  {
+   "name": "input type=url",
+   "checks": {
+    "button found": true,
+    "text once in model": true,
+    "site saw nothing": true,
+    "caret after text": true,
+    "undo": true,
+    "site button works without Verenu": true
+   }
+  },
+  {
+   "name": "input type=tel",
+   "checks": {
+    "button found": true,
+    "text once in model": true,
+    "site saw nothing": true,
+    "caret after text": true,
+    "undo": true,
+    "site button works without Verenu": true
+   }
+  },
+  {
+   "name": "input type=email",
+   "checks": {
+    "button found": true,
+    "text once in model": true,
+    "site saw nothing": true,
+    "caret after text": true,
+    "undo": true,
+    "site button works without Verenu": true
+   }
+  },
+  {
+   "name": "input type=number",
+   "checks": {
+    "button found": true,
+    "text once in model": true,
+    "site saw nothing": true,
+    "caret after text": true,
+    "undo": true,
+    "site button works without Verenu": true
+   }
+  },
+  {
+   "name": "contenteditable",
+   "checks": {
+    "button found": true,
+    "text once in model": true,
+    "site saw nothing": true,
+    "caret after text": true,
+    "undo": true,
+    "lines, emoji, RTL": true,
+    "4,000 characters": true,
+    "site button works without Verenu": true
+   }
+  },
+  {
+   "name": "contenteditable=plaintext-only",
+   "checks": {
+    "button found": true,
+    "text once in model": true,
+    "site saw nothing": true,
+    "caret after text": true,
+    "undo": true,
+    "lines, emoji, RTL": true,
+    "4,000 characters": true,
+    "site button works without Verenu": true
+   }
+  },
+  {
+   "name": "Lexical",
+   "checks": {
+    "button found": true,
+    "text once in model": true,
+    "site saw nothing": true,
+    "caret after text": true,
+    "undo": true,
+    "lines, emoji, RTL": true,
+    "4,000 characters": true,
+    "site button works without Verenu": true
+   }
+  },
+  {
+   "name": "ProseMirror (Enter sends)",
+   "checks": {
+    "button found": true,
+    "text once in model": true,
+    "site saw nothing": true,
+    "caret after text": true,
+    "undo": true,
+    "lines, emoji, RTL": true,
+    "4,000 characters": true,
+    "site button works without Verenu": true
+   }
+  },
+  {
+   "name": "TipTap (Enter sends)",
+   "checks": {
+    "button found": true,
+    "text once in model": true,
+    "site saw nothing": true,
+    "caret after text": true,
+    "undo": true,
+    "lines, emoji, RTL": true,
+    "4,000 characters": true,
+    "site button works without Verenu": true
+   }
+  },
+  {
+   "name": "Slate",
+   "checks": {
+    "button found": true,
+    "text once in model": true,
+    "site saw nothing": true,
+    "caret after text": true,
+    "undo": true,
+    "lines, emoji, RTL": true,
+    "4,000 characters": true,
+    "site button works without Verenu": true
+   }
+  },
+  {
+   "name": "Quill",
+   "checks": {
+    "button found": true,
+    "text once in model": true,
+    "site saw nothing": true,
+    "caret after text": true,
+    "undo": true,
+    "lines, emoji, RTL": true,
+    "4,000 characters": true,
+    "site button works without Verenu": true
+   }
+  },
+  {
+   "name": "Draft.js",
+   "checks": {
+    "button found": true,
+    "text once in model": true,
+    "site saw nothing": true,
+    "caret after text": true,
+    "undo": true,
+    "lines, emoji, RTL": true,
+    "4,000 characters": true,
+    "site button works without Verenu": true
+   }
+  },
+  {
+   "name": "CKEditor 5",
+   "checks": {
+    "button found": true,
+    "text once in model": true,
+    "site saw nothing": true,
+    "caret after text": true,
+    "undo": true,
+    "lines, emoji, RTL": true,
+    "4,000 characters": true,
+    "site button works without Verenu": true
+   }
+  },
+  {
+   "name": "TinyMCE (iframe)",
+   "checks": {
+    "button found": true,
+    "text once in model": true,
+    "site saw nothing": true,
+    "caret after text": true,
+    "undo": true,
+    "lines, emoji, RTL": true,
+    "4,000 characters": true,
+    "site button works without Verenu": true
+   }
+  },
+  {
+   "name": "CodeMirror 5",
+   "checks": {
+    "button found": true,
+    "text once in model": true,
+    "site saw nothing": true,
+    "caret after text": true,
+    "undo": true,
+    "lines, emoji, RTL": true,
+    "4,000 characters": true,
+    "site button works without Verenu": true
+   }
+  },
+  {
+   "name": "CodeMirror 6",
+   "checks": {
+    "button found": true,
+    "text once in model": true,
+    "site saw nothing": true,
+    "caret after text": true,
+    "undo": true,
+    "lines, emoji, RTL": true,
+    "4,000 characters": true,
+    "site button works without Verenu": true
+   }
+  },
+  {
+   "name": "Monaco (EditContext)",
+   "checks": {
+    "button found": true,
+    "text once in model": true,
+    "site saw nothing": true,
+    "caret after text": true,
+    "undo": true,
+    "lines, emoji, RTL": true,
+    "4,000 characters": true,
+    "site button works without Verenu": true
+   }
+  },
+  {
+   "name": "Monaco (textarea)",
+   "checks": {
+    "button found": true,
+    "text once in model": true,
+    "site saw nothing": true,
+    "caret after text": true,
+    "undo": true,
+    "lines, emoji, RTL": true,
+    "4,000 characters": true,
+    "site button works without Verenu": true
+   }
+  },
+  {
+   "name": "Trix",
+   "checks": {
+    "button found": true,
+    "text once in model": true,
+    "site saw nothing": true,
+    "caret after text": true,
+    "undo": true,
+    "lines, emoji, RTL": true,
+    "4,000 characters": true,
+    "site button works without Verenu": true
+   }
+  },
+  {
+   "name": "React controlled textarea",
+   "checks": {
+    "button found": true,
+    "text once in model": true,
+    "site saw nothing": true,
+    "caret after text": true,
+    "undo": true,
+    "lines, emoji, RTL": true,
+    "4,000 characters": true,
+    "site button works without Verenu": true
+   }
+  },
+  {
+   "name": "React, renders every 50 ms",
+   "checks": {
+    "button found": true,
+    "text once in model": true,
+    "site saw nothing": true,
+    "caret after text": true,
+    "undo": true,
+    "lines, emoji, RTL": true,
+    "4,000 characters": true,
+    "site button works without Verenu": true
+   }
+  },
+  {
+   "name": "Vue textarea",
+   "checks": {
+    "button found": true,
+    "text once in model": true,
+    "site saw nothing": true,
+    "caret after text": true,
+    "undo": true,
+    "lines, emoji, RTL": true,
+    "4,000 characters": true,
+    "site button works without Verenu": true
+   }
+  },
+  {
+   "name": "Svelte bound textarea",
+   "checks": {
+    "button found": true,
+    "text once in model": true,
+    "site saw nothing": true,
+    "caret after text": true,
+    "undo": true,
+    "lines, emoji, RTL": true,
+    "4,000 characters": true,
+    "site button works without Verenu": true
+   }
+  },
+  {
+   "name": "Angular reactive form",
+   "checks": {
+    "button found": true,
+    "text once in model": true,
+    "site saw nothing": true,
+    "caret after text": true,
+    "undo": true,
+    "lines, emoji, RTL": true,
+    "4,000 characters": true,
+    "site button works without Verenu": true
+   }
+  },
+  {
+   "name": "open shadow DOM, two levels",
+   "checks": {
+    "button found": true,
+    "text once in model": true,
+    "site saw nothing": true,
+    "caret after text": true,
+    "undo": true,
+    "lines, emoji, RTL": true,
+    "4,000 characters": true,
+    "site button works without Verenu": true
+   }
+  },
+  {
+   "name": "closed shadow DOM, two levels",
+   "checks": {
+    "button found": true,
+    "text once in model": true,
+    "site saw nothing": true,
+    "caret after text": true,
+    "undo": true,
+    "lines, emoji, RTL": true,
+    "4,000 characters": true,
+    "site button works without Verenu": true
+   }
+  },
+  {
+   "name": "contenteditable in closed shadow DOM",
+   "checks": {
+    "button found": true,
+    "text once in model": true,
+    "site saw nothing": true,
+    "caret after text": true,
+    "undo": true,
+    "lines, emoji, RTL": true,
+    "4,000 characters": true,
+    "site button works without Verenu": true
+   }
+  },
+  {
+   "name": "same-origin iframe",
+   "checks": {
+    "button found": true,
+    "text once in model": true,
+    "site saw nothing": true,
+    "caret after text": true,
+    "undo": true,
+    "lines, emoji, RTL": true,
+    "4,000 characters": true,
+    "site button works without Verenu": true
+   }
+  },
+  {
+   "name": "srcdoc iframe",
+   "checks": {
+    "button found": true,
+    "text once in model": true,
+    "site saw nothing": true,
+    "caret after text": true,
+    "undo": true,
+    "lines, emoji, RTL": true,
+    "4,000 characters": true,
+    "site button works without Verenu": true
+   }
+  },
+  {
+   "name": "about:blank iframe",
+   "checks": {
+    "button found": true,
+    "text once in model": true,
+    "site saw nothing": true,
+    "caret after text": true,
+    "undo": true,
+    "lines, emoji, RTL": true,
+    "4,000 characters": true,
+    "site button works without Verenu": true
+   }
+  },
+  {
+   "name": "button in iframe, box outside",
+   "checks": {
+    "button found": true,
+    "text once in model": true,
+    "site saw nothing": true,
+    "caret after text": true,
+    "undo": true,
+    "lines, emoji, RTL": true,
+    "4,000 characters": true,
+    "site button works without Verenu": true
+   }
+  },
+  {
+   "name": "designMode iframe",
+   "checks": {
+    "button found": true,
+    "text once in model": true,
+    "site saw nothing": true,
+    "caret after text": true,
+    "undo": true,
+    "lines, emoji, RTL": true,
+    "4,000 characters": true,
+    "site button works without Verenu": true
+   }
+  },
+  {
+   "name": "10,000 nodes, composer replaced every 50 ms",
+   "checks": {
+    "button found": true,
+    "text once in model": true,
+    "site saw nothing": true,
+    "caret after text": true,
+    "lines, emoji, RTL": true,
+    "4,000 characters": true,
+    "site button works without Verenu": true
+   }
+  }
+ ],
+ "buttons": [
+  {
+   "name": "<button aria-label=\"Dictate\"><svg/></button>",
+   "expected": true,
+   "ok": true
+  },
+  {
+   "name": "<button aria-label=\"Dictate button\" aria-pressed=\"false\"><svg/></button>",
+   "expected": true,
+   "ok": true
+  },
+  {
+   "name": "<button title=\"Spracheingabe\"><svg/></button>",
+   "expected": true,
+   "ok": true
+  },
+  {
+   "name": "<button aria-label=\"音声入力\">🎤</button>",
+   "expected": true,
+   "ok": true
+  },
+  {
+   "name": "<div role=\"button\" tabindex=\"0\" aria-label=\"Search by voice\"><span>🎤</span></div>",
+   "expected": true,
+   "ok": true
+  },
+  {
+   "name": "<button><svg/></button>",
+   "expected": true,
+   "ok": true
+  },
+  {
+   "name": "<button><i class=\"fa fa-microphone\"></i></button>",
+   "expected": true,
+   "ok": true
+  },
+  {
+   "name": "<button><span class=\"material-icons\">mic</span></button>",
+   "expected": true,
+   "ok": true
+  },
+  {
+   "name": "<button data-testid=\"composerSpeechToTextButton\"><svg/></button>",
+   "expected": true,
+   "ok": true
+  },
+  {
+   "name": "<button><svg/></button>",
+   "expected": true,
+   "ok": true
+  },
+  {
+   "name": "<button aria-label=\"Microphone\"><svg/></button>",
+   "expected": true,
+   "ok": true
+  },
+  {
+   "name": "<span class=\"voice-input-icon\" style=\"cursor:pointer;display:inline-block;width:30px;height:30px\"><svg/></span>",
+   "expected": true,
+   "ok": true
+  },
+  {
+   "name": "<button><span style=\"position:absolute;clip-path:inset(50%)\">Voice typing</span><svg/></button>",
+   "expected": true,
+   "ok": true
+  },
+  {
+   "name": "<button><svg/> Dictate</button>",
+   "expected": true,
+   "ok": true
+  },
+  {
+   "name": "<button aria-label=\"Translate by voice\"><svg/><span style=\"opacity:0\">Busy</span></button>",
+   "expected": true,
+   "ok": true
+  },
+  {
+   "name": "<button aria-label=\"Dictate\" disabled><svg/></button>",
+   "expected": false,
+   "ok": true
+  },
+  {
+   "name": "<button aria-label=\"Mute microphone\"><svg/></button>",
+   "expected": false,
+   "ok": true
+  },
+  {
+   "name": "<button aria-label=\"Turn off microphone (ctrl + d)\"><svg/></button>",
+   "expected": false,
+   "ok": true
+  },
+  {
+   "name": "<button aria-label=\"Microphone\" aria-pressed=\"true\"><svg/></button>",
+   "expected": false,
+   "ok": true
+  },
+  {
+   "name": "<button aria-label=\"Microphone\"><svg/></button><button aria-label=\"Turn off camera\"></button><button aria-label=\"Leave call\"></button>",
+   "expected": false,
+   "ok": true
+  },
+  {
+   "name": "<button><svg/></button><button aria-label=\"Turn off camera\"></button><button aria-label=\"Leave call\"></button>",
+   "expected": false,
+   "ok": true
+  },
+  {
+   "name": "<button aria-label=\"Record voice message\"><svg/></button>",
+   "expected": false,
+   "ok": true
+  },
+  {
+   "name": "<button aria-label=\"Sprachnachricht aufnehmen\"><svg/></button>",
+   "expected": false,
+   "ok": true
+  },
+  {
+   "name": "<button aria-label=\"Start voice mode\"><svg/></button>",
+   "expected": false,
+   "ok": true
+  },
+  {
+   "name": "<button aria-label=\"Talk to assistant live\"><svg/></button>",
+   "expected": false,
+   "ok": true
+  },
+  {
+   "name": "<button aria-label=\"Identify song\"><svg/></button>",
+   "expected": false,
+   "ok": true
+  },
+  {
+   "name": "<button aria-label=\"Stop dictation\"><svg/></button>",
+   "expected": false,
+   "ok": true
+  },
+  {
+   "name": "<button aria-label=\"Read aloud\">🔊</button>",
+   "expected": false,
+   "ok": true
+  },
+  {
+   "name": "<button aria-label=\"Podcasts\"><svg/></button>",
+   "expected": false,
+   "ok": true
+  },
+  {
+   "name": "<a href=\"/podcasts\"><svg/></a>",
+   "expected": false,
+   "ok": true
+  },
+  {
+   "name": "<button aria-label=\"Microsoft account\">M</button>",
+   "expected": false,
+   "ok": true
+  },
+  {
+   "name": "<button aria-label=\"Search by voice\"><svg/></button> (no text box)",
+   "expected": false,
+   "ok": true
+  }
+ ],
+ "scenarios": [
+  {
+   "group": "Site keeps its own dictation",
+   "name": "Verenu not running",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Site keeps its own dictation",
+   "name": "Verenu busy",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Site keeps its own dictation",
+   "name": "Verenu not set up",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Site keeps its own dictation",
+   "name": "token revoked in Verenu",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Site keeps its own dictation",
+   "name": "never connected",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Site keeps its own dictation",
+   "name": "native host not installed",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Site keeps its own dictation",
+   "name": "Verenu quits after hover, click is replayed",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Site keeps its own dictation",
+   "name": "Verenu becomes busy after hover, click is replayed",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Site keeps its own dictation",
+   "name": "start takes too long, click is replayed",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Site keeps its own dictation",
+   "name": "site turned off",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Recording",
+   "name": "Enter and Space on the button",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Recording",
+   "name": "touch",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Recording",
+   "name": "a double click starts once and does not stop",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Recording",
+   "name": "Escape cancels and the page does not see it",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Recording",
+   "name": "Escape cancels while the caret is in an editor iframe",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Recording",
+   "name": "Stop and Cancel in the pill",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Recording",
+   "name": "navigating away cancels",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Recording",
+   "name": "closing the tab cancels",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Recording",
+   "name": "stopped from Verenu, the text still lands",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Recording",
+   "name": "cancelled from Verenu",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Recording",
+   "name": "host crashes while recording",
+   "ok": false,
+   "error": "Timed out waiting for the stop"
+  },
+  {
+   "group": "Recording",
+   "name": "Verenu quits while recording",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Recording",
+   "name": "access revoked while recording",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Recording",
+   "name": "nothing heard",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Recording",
+   "name": "slow result shows that Verenu is writing",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Recording",
+   "name": "after an update, open pages work again, and only once",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "right box: beats the focused search box",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "right box: last focused in the form",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "right box: editor, not the font size field",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "right box: nearest when nothing is shared",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "replaces the selection",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "caret kept when the box lost focus",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "text over maxlength: offers Copy, and the page cannot read it",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "box became read-only: offers Copy",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "box disappeared: offers Copy",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "text is never treated as HTML",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "keyboard command in a page without a button",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "keyboard command without a text box",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Permission",
+   "name": "first use asks in our own window, then remembers",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Permission",
+   "name": "\"Do not allow\" gives the click back and is remembered",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Permission",
+   "name": "closing the question gives the click back and decides nothing",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Permission",
+   "name": "a frame from another origin does not inherit the page's permission",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Permission",
+   "name": "a frame without an origin is left alone",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Hostile pages",
+   "name": "made-up clicks and keys do nothing",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Hostile pages",
+   "name": "see-through button over another one",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Hostile pages",
+   "name": "page-sized button",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Hostile pages",
+   "name": "\"Play video\" labeled \"Dictate\"",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Hostile pages",
+   "name": "label elsewhere that clicks the button",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Hostile pages",
+   "name": "button that jumps under the pointer",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Hostile pages",
+   "name": "picture painted over the button: a new site still has to ask",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Hostile pages",
+   "name": "made-up messages reach nobody",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Hostile pages",
+   "name": "page that rewired the DOM",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Hostile pages",
+   "name": "content scripts cannot read the token",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Hostile pages",
+   "name": "the extension cannot use the network",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Our own windows",
+   "name": "connect shows the code and waits for Verenu",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Our own windows",
+   "name": "connect, denied",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Our own windows",
+   "name": "connect, Verenu not running",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Our own windows",
+   "name": "popup: this site, the list and disconnecting",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Site keeps its own dictation",
+   "name": "extension gone, its old script still in the page",
+   "ok": true,
+   "error": ""
+  }
+ ]
+}

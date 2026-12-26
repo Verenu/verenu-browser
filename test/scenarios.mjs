@@ -232,7 +232,9 @@ for (const [name, during, says] of [
     if (during === 'revoked') equal(await t.browser.stored('token'), null, 'token');
     else {
       t.browser.control();
-      await dictate(t.browser, t.page);
+      await press(t.page);
+      await pillSays(t, 'recording');
+      await press(t.page);
       await until(async () => await text(t.page) === 'Hello from Verenu.', 'the next dictation');
     }
   });
