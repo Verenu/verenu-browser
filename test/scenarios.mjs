@@ -497,17 +497,18 @@ for (const [name, control, says] of [
     const page = (t.page = await t.browser.context.newPage());
     await page.goto(`${EXTENSION_URL}/pages/connect.html`);
     await page.locator('#message').getByText(says).waitFor({ timeout: 5000 });
-    equal(await t.browser.stored('paired'), false, 'paired');
+    assert(!await t.browser.stored('paired'), 'it counts as connected');
   });
 }
 test('popup: this site, the list and disconnecting', async (t) => {
   await t.browser.store({ sites: { 'https://example.com': 'on' } });
   await go(t, 'field?textarea');
-  await t.page.bringToFront();
-  const popup = await t.browser.popup();
+  const popup = await t.browser.popup(t.page);
   await popup.locator('#status').getByText('Connected', { exact: true }).waitFor();
   equal(await popup.locator('#host').textContent(), new URL(t.base).host, 'host');
   await t.shot(popup, 'popup');
+  await popup.emulateMedia({ colorScheme: 'dark' });
+  await t.shot(popup, 'popup-dark');
   await popup.locator('#site').check();
   await until(async () => (await t.browser.stored('sites'))[t.base] === 'on', 'the site to be on');
   await popup.locator('#site').uncheck();

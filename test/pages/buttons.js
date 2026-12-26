@@ -38,5 +38,6 @@ window.rows = [
 ];
 const [html, , box = true] = window.rows[Number(new URLSearchParams(location.search).get('i'))];
 document.body.innerHTML = `${box ? '<textarea></textarea>' : ''}<div>${html}</div>`;
+addEventListener('click', (e) => e.preventDefault()); // links stay on the page
 parts({ mic: listen(document.querySelector('button, [role=button], a, span')), box: document.querySelector('textarea') });
 model(() => document.querySelector('textarea')?.value, () => {});

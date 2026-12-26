@@ -71,7 +71,8 @@
 
   /** Every usable text box, through shadow roots and same-origin frames. @param {ParentNode} root @param {Set<HTMLElement>} found */
   function collect(root, found = new Set()) {
-    for (const el of root.querySelectorAll('*')) {
+    // Not forms: their fields can hide the methods used here.
+    for (const el of root.querySelectorAll(':not(form)')) {
       const name = el.localName;
       if (name === 'input' || name === 'textarea' || el.hasAttribute('contenteditable') || el.classList.contains('native-edit-context')) {
         const box = asBox(el);

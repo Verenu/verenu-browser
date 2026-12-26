@@ -86,11 +86,16 @@ export async function launch({ grant = ['https://*/*', 'http://*/*'], sites = {}
       const sw = await worker();
       await sw.evaluate((id) => chrome.commands.onCommand.dispatch('dictate', { id }), await tabOf(sw, page));
     },
-    /** The toolbar popup, for the active tab. */
-    async popup() {
-      const opened = context.waitForEvent('page');
-      await (await worker()).evaluate(() => chrome.action.openPopup());
-      return opened;
+    /** The toolbar popup as it looks over `page`. Headless Chromium has no toolbar, so it opens in a tab and is told which tab is active. */
+    async popup(page) {
+      const id = await tabOf(await worker(), page);
+      const popup = await context.newPage();
+      await popup.setViewportSize({ width: 340, height: 480 });
+      await popup.addInitScript((tabId) => {
+        if (globalThis.chrome?.tabs) chrome.tabs.query = async () => [await chrome.tabs.get(tabId)];
+      }, id);
+      await popup.goto(`${EXTENSION_URL}/pages/popup.html`);
+      return popup;
     },
     async close() {
       await context.close();

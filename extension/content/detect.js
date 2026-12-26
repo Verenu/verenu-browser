@@ -36,9 +36,16 @@
     return Boolean(name.trim()) || icon || has(id, rules.MIC_IDS);
   }
 
+  // A form's fields hide its properties, in our world too: <input name="parentNode">
+  // makes form.parentNode that input. Getters from the prototype are not fooled.
+  const getter = (/** @type {string} */ name) => /** @type {(this: Node) => any} */ (Object.getOwnPropertyDescriptor(globalThis.Node?.prototype ?? {}, name)?.get);
+  const parentNode = getter('parentNode');
+  const nodeType = getter('nodeType');
+
   /** The parent in the page as the user sees it: out of shadow roots and same-origin frames. @param {Node} node @returns {Node | null} */
   function parent(node) {
-    if (node.parentNode) return node.parentNode;
+    const inside = parentNode.call(node);
+    if (inside) return inside;
     if ('host' in node) return /** @type {ShadowRoot} */ (node).host;
     try {
       return /** @type {Document} */ (node).defaultView?.frameElement ?? null;
@@ -103,10 +110,11 @@
 
   /** @param {Element} el */
   function isInCall(el) {
-    /** @type {Node | null} */
     let area = el;
-    for (let i = 0; i < 4 && area; i++) area = parent(area);
-    if (!(area instanceof Element)) return false;
+    for (let i = 0; i < 4; i++) {
+      const outer = parent(area);
+      if (outer instanceof Element) area = outer;
+    }
     return [...area.querySelectorAll('button, [role=button]')].slice(0, 40)
       .some((other) => other !== el && has(words(labelOf(other)), CALL_CONTROLS));
   }
@@ -129,6 +137,7 @@
     /** @type {Node | null} */
     let node = start;
     for (let depth = 0; node && depth < 8; node = parent(node), depth++) {
+      if (node instanceof HTMLFormElement) break;
       if (!(node instanceof Element)) continue;
       if (node.matches(EDITOR)) return null;
       if (node.matches(BUTTON)) return isMic(node) ? node : null;
@@ -158,7 +167,7 @@
     if (!button.checkVisibility({ visibilityProperty: true })) return false;
     let opacity = 1;
     for (let node = /** @type {Node | null} */ (button); node; node = parent(node)) {
-      if (node.nodeType === Node.ELEMENT_NODE) opacity *= Number(getComputedStyle(/** @type {Element} */ (node)).opacity);
+      if (nodeType.call(node) === Node.ELEMENT_NODE) opacity *= Number(getComputedStyle(/** @type {Element} */ (node)).opacity);
     }
     return opacity > 0.25;
   }

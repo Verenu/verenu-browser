@@ -2,6 +2,7 @@
 // editor updates its own state, and checks that it arrived.
 (() => {
   const { selectionOf, rangeIn, frameOf } = globalThis.verenu.boxes;
+  const { parent } = globalThis.verenu.detect;
 
   const NO_SPACES = /[\p{scx=Han}\p{scx=Hiragana}\p{scx=Katakana}\p{scx=Thai}\p{scx=Lao}\p{scx=Khmer}\p{scx=Myanmar}]/u;
 
@@ -32,7 +33,7 @@
     const range = rangeIn(box);
     if (!range) return ['', ''];
     let block = /** @type {Element} */ (range.startContainer.nodeType === Node.ELEMENT_NODE ? range.startContainer : range.startContainer.parentElement);
-    while (block !== box && block.parentElement && getComputedStyle(block).display.startsWith('inline')) block = block.parentElement;
+    while (block !== box && getComputedStyle(block).display.startsWith('inline')) block = /** @type {Element} */ (parent(block));
     const side = (/** @type {boolean} */ start) => {
       const part = box.ownerDocument.createRange();
       part.selectNodeContents(block);
