@@ -13,6 +13,11 @@
 body { margin: 0; padding: 16px; background: var(--bg); color: var(--ink); font: 14px/1.45 system-ui, sans-serif; }
 body.popup { width: 340px; }
 body.window { padding: 24px; }
+body.window .actions { position: sticky; bottom: 0; background: var(--bg); }
+body.long { padding: 12px 16px; font-size: 12px; }
+body.long h1 { font-size: 12px; }
+body.long p { margin-bottom: 6px; font-size: 12px; }
+body.long .actions { margin-top: 8px; }
 h1 { margin: 0 0 8px; font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
 h2 { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
 p { margin: 0 0 12px; }

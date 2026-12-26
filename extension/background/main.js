@@ -12,7 +12,7 @@ const isOurPage = (sender) => sender?.id === chrome.runtime.id && sender.origin 
 async function mode(sender, early) {
   const site = sites.siteOf(sender);
   const decision = site ? await sites.decisionFor(site) : 'off';
-  if (decision === 'off' || (early && decision === 'ask')) return 'off';
+  if (!site || decision === 'off' || (decision === 'ask' && (early || await sites.isPaused(site.top)))) return 'off';
   return (await connection.readiness()) === 'ready' ? decision : 'off';
 }
 
@@ -26,6 +26,7 @@ const PAGE_REQUESTS = {
   disconnect: () => connection.disconnect(),
   sites: async () => ({ sites: await sites.sites(), all: await sites.isAllSites() }),
   decide: ({ key, decision }) => sites.decide(key, decision),
+  want: ({ wanted }) => sites.want(wanted),
   dictate: ({ tabId }) => dictateIn(tabId),
 };
 
@@ -58,5 +59,8 @@ const refresh = async () => {
   await sites.injectOpenTabs();
 };
 chrome.runtime.onInstalled.addListener(refresh);
-chrome.permissions.onAdded.addListener(refresh);
+chrome.permissions.onAdded.addListener(async ({ origins = [] }) => {
+  await sites.onGranted(origins);
+  await refresh();
+});
 chrome.permissions.onRemoved.addListener(sites.syncScripts);

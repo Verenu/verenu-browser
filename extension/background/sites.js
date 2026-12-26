@@ -38,6 +38,28 @@ export async function decide(key, decision) {
   await chrome.storage.local.set({ sites: known });
 }
 
+const PAUSE_MS = 60_000;
+/** After the user closed the question, clicks on this page do not open it again for a while. @param {string} top */
+export const pause = (top) => chrome.storage.session.set({ [`paused ${top}`]: Date.now() + PAUSE_MS });
+/** @param {string} top */
+export async function isPaused(top) {
+  const key = `paused ${top}`;
+  return Number((await chrome.storage.session.get(key))[key] ?? 0) > Date.now();
+}
+
+/**
+ * Chrome's question can close the popup, so what the user wanted waits here
+ * and becomes a decision only once Chrome granted the permission.
+ * @param {{key: string, pattern: string} | null} wanted
+ */
+export const want = (wanted) => (wanted ? chrome.storage.session.set({ wanted }) : chrome.storage.session.remove('wanted'));
+/** @param {string[]} origins */
+export async function onGranted(origins) {
+  const { wanted } = /** @type {any} */ (await chrome.storage.session.get('wanted'));
+  await want(null);
+  if (wanted && origins.includes(wanted.pattern)) await decide(wanted.key, 'on');
+}
+
 /** Match patterns the user granted. */
 async function granted() {
   return (await chrome.permissions.getAll()).origins ?? [];

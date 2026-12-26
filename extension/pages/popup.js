@@ -66,12 +66,12 @@ $('dictate').addEventListener('click', async () => {
 $('site').addEventListener('change', async () => {
   if (!page || !pageOrigins) return;
   if ($('site').checked) {
-    // Chrome's question can close this popup, so save the choice first. It has
-    // no effect until Chrome grants the permission.
-    const saved = request('decide', { key: page.origin, decision: 'on' });
+    // Chrome's question can close this popup. Then the service worker saves the choice.
+    const wanted = request('want', { wanted: { key: page.origin, pattern: pageOrigins.origins[0] } });
     const granted = await chrome.permissions.request(pageOrigins);
-    await saved;
-    if (!granted) await request('decide', { key: page.origin, decision: null });
+    await wanted;
+    await request('want', { wanted: null });
+    if (granted) await request('decide', { key: page.origin, decision: 'on' });
   } else {
     await request('decide', { key: page.origin, decision: 'off' });
     if (!$('all').checked) await release(page.origin);

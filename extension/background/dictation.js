@@ -2,7 +2,7 @@
 // The content script closing its port, for whatever reason, cancels it.
 import { call, close, HostError } from './native.js';
 import { forget, isRejected, token } from './connection.js';
-import { decide, decisionFor, siteOf } from './sites.js';
+import { decide, decisionFor, pause, siteOf } from './sites.js';
 
 /** @type {Set<chrome.runtime.Port>} */
 const running = new Set();
@@ -36,6 +36,7 @@ export async function dictate(port) {
     if (decision === 'ask') {
       post({ state: 'asking' });
       decision = await ask(site, port);
+      if (decision === 'ask') await pause(site.top);
     }
     if (decision !== 'on') throw new HostError('declined');
     if (gone) return;

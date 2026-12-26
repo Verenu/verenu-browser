@@ -7,6 +7,7 @@ port.onMessage.addListener(({ origin, top }) => {
   $('origin').textContent = short(origin);
   $('top').textContent = short(top);
   $('inside').hidden = origin === top;
+  document.body.classList.toggle('long', origin.length + (origin === top ? 0 : top.length) > 70);
   arm();
 });
 let timer = 0;

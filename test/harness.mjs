@@ -67,6 +67,7 @@ export async function launch({ grant = ['https://*/*', 'http://*/*'], sites = {}
   /** Connected and with the sites given above, whatever earlier tests did. */
   const reset = async () => {
     control();
+    await (await worker()).evaluate(() => chrome.storage.session.clear());
     await store({ sites, ...(connected ? { token: 'ab'.repeat(32), paired: true } : { token: null, paired: null }) });
   };
   await reset();

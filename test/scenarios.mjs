@@ -429,6 +429,35 @@ test('closing the question gives the click back and decides nothing', async (t) 
   await (await confirmWindow(t)).close();
   await siteTookIt(t);
   equal(await t.browser.stored('sites'), {}, 'saved');
+  // A page must not get the question again with every click.
+  await sleep(600);
+  await press(t.page);
+  await until(async () => (await site(t.page)).dictations === 2, 'the site to get the second click');
+  noConfirmWindow(t);
+  // The user can still ask for it.
+  await t.page.mouse.click(...await point(t.page, 'box'));
+  await t.browser.command(t.page);
+  await confirmWindow(t);
+});
+test('question about a very long name', async (t) => {
+  const ask = await t.browser.context.newPage();
+  await ask.setViewportSize({ width: 440, height: 262 });
+  await ask.addInitScript(() => {
+    const listeners = [];
+    const port = { onDisconnect: { addListener() {} }, onMessage: { addListener: (f) => listeners.push(f) }, postMessage() {} };
+    chrome.runtime.connect = () => port;
+    window.say = (message) => listeners.forEach((f) => f(message));
+  });
+  await ask.goto(`${EXTENSION_URL}/pages/confirm.html`);
+  const long = `https://accounts.google.com.${'a'.repeat(60)}.${'b'.repeat(60)}.${'c'.repeat(40)}.evil.example`;
+  await ask.evaluate((origin) => window.say({ origin, top: 'https://example.com' }), long);
+  await t.shot(ask, 'confirm-long');
+  const [name, allow] = await ask.evaluate(() => ['origin', 'yes'].map((id) => document.getElementById(id).getBoundingClientRect().toJSON()));
+  assert(name.top >= 0 && name.bottom <= allow.top && allow.bottom <= 262, `name ends at ${name.bottom}, Allow is at ${allow.top} to ${allow.bottom}`);
+  await sleep(800);
+  assert(await ask.locator('#yes').isEnabled(), 'Allow is not ready');
+  await ask.evaluate(() => { dispatchEvent(new Event('blur')); dispatchEvent(new Event('focus')); });
+  assert(await ask.locator('#yes').isDisabled(), 'Allow was ready right after the focus came back');
 });
 test('a frame from another origin does not inherit the page\'s permission', async (t) => {
   // Even though that origin is allowed as a page of its own.
@@ -564,6 +593,14 @@ test('page that stops our copy: the pill stays', async (t) => {
   await pillSays(t, 'Copy text');
 });
 
+test('document.open() while recording: cancelled', async (t) => {
+  await go(t, 'field?textarea');
+  await click(t);
+  await recording(t.browser, t.page);
+  await t.page.evaluate(() => { document.open(); document.write('<button aria-label="Dictate">x</button>'); document.close(); });
+  await until(() => t.browser.ops().includes('cancel'), 'the cancel');
+});
+
 group = 'Our own windows';
 test('connect shows the code and waits for Verenu', async (t) => {
   await t.browser.store({ token: null, paired: false });
@@ -589,6 +626,25 @@ for (const [name, control, says] of [
     assert(!await t.browser.stored('paired'), 'it counts as connected');
   });
 }
+test('popup: a site is on only after Chrome granted it', async (t) => {
+  await t.browser.store({ sites: {} });
+  await go(t, 'field?textarea');
+  const { hostname, protocol } = new URL(t.base);
+  const popup = await t.browser.popup(t.page);
+  await popup.locator('#status').getByText('Connected', { exact: true }).waitFor();
+  await popup.evaluate(() => { chrome.permissions.request = async () => false; });
+  await popup.locator('#site').click();
+  await sleep(300);
+  equal(await t.browser.stored('sites'), {}, 'after a refusal');
+  // Chrome's question closes the popup, and the answer comes later.
+  await popup.evaluate(() => { chrome.permissions.request = () => new Promise(() => {}); });
+  await popup.locator('#site').click();
+  await sleep(300);
+  await popup.close();
+  equal(await t.browser.stored('sites'), {}, 'while Chrome asks');
+  await (await t.browser.worker()).evaluate((origins) => chrome.permissions.onAdded.dispatch({ origins }), [`${protocol}//${hostname}/*`]);
+  await until(async () => (await t.browser.stored('sites'))[t.base] === 'on', 'the site to be on');
+});
 test('popup: this site, the list and disconnecting', async (t) => {
   await t.browser.store({ sites: { 'https://example.com': 'on' } });
   await go(t, 'field?textarea');
