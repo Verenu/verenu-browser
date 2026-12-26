@@ -1,16 +1,18 @@
 # Verenu for Chrome
 
 Many sites have their own dictation button. This extension makes that button use
-[Verenu](https://github.com/MONKE2525E/Verenu) on your computer instead: click it, speak, click it
+[Verenu](https://github.com/Verenu/Verenu) on your computer instead: click it, speak, click it
 again, and the text goes into the site's text box. Press Escape to cancel.
 
 If Verenu is not running, not connected or busy, the button does what the site made it do.
 
 ## Install
 
-1. In Verenu, turn on browser support.
+1. You need a Verenu version with dictation for other apps. In Verenu, open **Settings > Integrations**
+   and turn on **Browser extension**.
 2. Open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and pick the
-   `extension` folder of this repository. There is nothing to build.
+   `extension` folder of this repository. There is nothing to build. Keep the folder: Chrome loads the
+   extension from it.
 3. Click the Verenu icon in the toolbar, then **Connect**. Verenu shows a code. Approve if it is the
    same as the one in the Chrome window.
 4. On a site with a dictation button, open the popup and choose **Turn on for this site**. You can
@@ -60,7 +62,7 @@ text box <------ insert.js <----------- text                    com.verenu.dicta
   site to `SITES` at its end. `detect.js` applies the rules.
 - `content/boxes.js` picks the text box and finds it again if the page replaces it.
 - `content/insert.js` inserts the text and checks that it arrived. Rich editors get a paste event, because
-  every editor we test handles it correctly. Plain fields get `insertText`, which keeps undo.
+  `insertText` breaks some of them. Plain fields get `insertText`, which keeps undo.
 - `content/main.js` decides about a click at once, from a state that is refreshed while the pointer is on
   a button. From the first event on, the site sees either the whole click or none of it. If Verenu cannot
   start after all, the site gets the click again.
@@ -93,6 +95,7 @@ A new editor or widget needs a page in `test/pages`, a line in `test/patterns.mj
 
 ## Known limits
 
+- Chrome and Chromium installed through Flatpak or Snap cannot start Verenu's helper.
 - Google Docs and other editors that draw their text on a canvas are not supported. If there is no real
   text box, the site keeps its button.
 - The first tap on a touch screen, or a click made faster than Verenu can answer, can still reach the site's
