@@ -116,6 +116,8 @@
   function paste(box, text) {
     const clipboardData = new DataTransfer();
     clipboardData.setData('text/plain', text);
+    // Without a list of files, here one with only a comment, Monaco reads the clipboard to look for one, and Chrome asks the user to allow it.
+    if (box.closest('.monaco-editor')) clipboardData.setData('text/uri-list', '#');
     const at = rangeIn(box)?.startContainer;
     const target = at?.nodeType === Node.ELEMENT_NODE ? at : at?.parentElement ?? box;
     return !target.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true, composed: true }));

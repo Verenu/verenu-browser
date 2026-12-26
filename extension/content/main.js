@@ -208,7 +208,7 @@
 
   /** @type {Record<string, string>} */
   const MESSAGES = {
-    not_installed: 'Verenu is not connected to Chrome. Turn on browser support in Verenu.',
+    not_installed: 'Verenu is not connected to Chrome. Turn on Browser extension in Verenu, in Settings > Integrations.',
     not_running: 'Verenu is not running.',
     not_connected: 'Verenu is not connected. Click the Verenu icon in the toolbar.',
     revoked: 'Verenu no longer allows this browser. Connect again from the toolbar.',
