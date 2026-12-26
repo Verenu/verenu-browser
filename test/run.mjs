@@ -90,7 +90,8 @@ Written by \`npm run results\`. ${results.length - failed} of ${results.length} 
 
 Each row is a page with the real library. "Text once in model" reads the editor's own state, not the page. "Caret" types a
 character afterwards and looks where it goes. "Undo" presses Ctrl+Z until the old text is back, at most four times. "Site button"
-turns Verenu off and checks that the site gets every event of the click. "n/a" means that the box has one line, or that the page
+turns Verenu off and checks that the site gets every event of the click. "Box never focused" opens the page and uses only the
+microphone button, once with an empty box and once with text in it. "n/a" means that the box has one line, or that the page
 replaces the box and with it the undo history.
 
 | Box | ${columns.join(' | ')} |

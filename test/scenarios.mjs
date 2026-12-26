@@ -1,7 +1,7 @@
 // Behaviour around the insertion: connection trouble, permission, hostile pages, our own windows.
 import { renameSync } from 'node:fs';
 import { EXTENSION_URL, sleep, until } from './harness.mjs';
-import { approach, dictate, frameWith, open, PATTERNS, pill, point, press, recording, site, text } from './patterns.mjs';
+import { approach, dictate, frameWith, open, pill, point, press, recording, site, text } from './patterns.mjs';
 
 /** `last` runs after everything else, because it ends the extension. @type {Array<{group: string, name: string, run: (t: any) => Promise<unknown>, last?: boolean}>} */
 export const SCENARIOS = [];
@@ -393,18 +393,6 @@ test('button in a dialog over a link', async (t) => {
   await dictate(t.browser, t.page);
   await until(async () => await text(t.page) === 'Hello from Verenu.|', 'the text');
 });
-for (const pattern of PATTERNS.filter((p) => p.undo !== false && !p.start)) {
-  test(`${pattern.name}: box never clicked`, async (t) => {
-    await go(t, pattern.path);
-    await (await frameWith(t.page, 'model')).evaluate(() => window.model.set('Alpha'));
-    await sleep(100);
-    await dictate(t.browser, t.page);
-    let got;
-    // These have a caret of their own from the start, before the text.
-    const want = /TinyMCE|CodeMirror 5|Monaco|Ace/.test(pattern.name) ? 'Hello from Verenu. Alpha' : 'Alpha Hello from Verenu.';
-    await until(async () => (got = await text(t.page)) === want, 'the text', 2500).catch(() => { throw new Error(JSON.stringify(got)); });
-  });
-}
 
 group = 'Permission';
 test('first use asks in our own window, then remembers', async (t) => {

@@ -2,7 +2,7 @@
 import { sleep, until } from './harness.mjs';
 
 const START = 'Alpha omega';
-/** @type {Array<{name: string, path: string, start?: string, text?: string, want?: string, lines?: boolean, undo?: boolean}>} */
+/** @type {Array<{name: string, path: string, start?: string, text?: string, want?: string, lines?: boolean, undo?: boolean, ownCaret?: boolean}>} `ownCaret`: starts with a caret before the text */
 export const PATTERNS = [
   { name: 'textarea', path: 'field?textarea' },
   { name: 'input type=text', path: 'field?text', lines: false },
@@ -20,12 +20,12 @@ export const PATTERNS = [
   { name: 'Quill', path: 'quill' },
   { name: 'Draft.js', path: 'draft' },
   { name: 'CKEditor 5', path: 'ckeditor' },
-  { name: 'TinyMCE (iframe)', path: 'tinymce' },
-  { name: 'CodeMirror 5', path: 'codemirror5' },
+  { name: 'TinyMCE (iframe)', path: 'tinymce', ownCaret: true },
+  { name: 'CodeMirror 5', path: 'codemirror5', ownCaret: true },
   { name: 'CodeMirror 6', path: 'codemirror6' },
-  { name: 'Monaco (EditContext)', path: 'monaco' },
-  { name: 'Monaco (textarea)', path: 'monaco?textarea' },
-  { name: 'Ace', path: 'ace' },
+  { name: 'Monaco (EditContext)', path: 'monaco', ownCaret: true },
+  { name: 'Monaco (textarea)', path: 'monaco?textarea', ownCaret: true },
+  { name: 'Ace', path: 'ace', ownCaret: true },
   { name: 'Trix', path: 'trix' },
   { name: 'React controlled textarea', path: 'react' },
   { name: 'React, renders every 50 ms', path: 'react?busy' },
@@ -178,6 +178,21 @@ export async function check(browser, base, pattern) {
       await sleep(80);
     }
     return await text(page) === start || JSON.stringify(await text(page));
+  });
+  await page.close();
+
+  await attempt('box never focused', async () => {
+    browser.control({ text: spoken });
+    page = await open(browser, `${base}/${pattern.path}`);
+    await dictate(browser, page);
+    const empty = await same(page, spoken);
+    await page.close();
+    if (empty !== true || pattern.start) return empty;
+    page = await open(browser, `${base}/${pattern.path}`);
+    await (await frameWith(page, 'model')).evaluate(() => window.model.set('Alpha'));
+    await sleep(100);
+    await dictate(browser, page);
+    return same(page, pattern.ownCaret ? `${spoken} Alpha` : `Alpha ${spoken}`);
   });
   await page.close();
 
