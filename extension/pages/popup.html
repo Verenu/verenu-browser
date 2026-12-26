@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Verenu</title>
+<link rel="stylesheet" href="pages.css">
+<body class="popup">
+  <div class="row">
+    <div><strong>Verenu</strong><div id="status" class="mute" role="status">Checking</div></div>
+    <button id="connect" class="primary" hidden>Connect</button>
+    <button id="disconnect" hidden>Disconnect</button>
+  </div>
+  <section id="site-section" hidden>
+    <div class="row">
+      <label for="site">Turn on for <strong id="host"></strong></label>
+      <input id="site" type="checkbox" role="switch">
+    </div>
+    <p class="mute">The site's dictation button then uses Verenu.</p>
+    <button id="dictate">Dictate into the text box</button>
+  </section>
+  <section>
+    <div class="row">
+      <label for="all">Turn on for all sites</label>
+      <input id="all" type="checkbox" role="switch">
+    </div>
+    <p class="mute">You are still asked once for each site.</p>
+  </section>
+  <section id="list-section" hidden>
+    <h2>Your choices</h2>
+    <ul id="list"></ul>
+  </section>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
