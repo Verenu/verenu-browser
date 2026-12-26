@@ -32,6 +32,10 @@ export function parts(elements) {
   window.parts = { ...window.parts, ...elements };
 }
 
+// Taken before a hostile page replaces it.
+const { getBoundingClientRect } = Element.prototype;
+window.measure = (el) => getBoundingClientRect.call(el);
+
 /** What tests read: the text in the editor's own model, and a way to set it. */
 export function model(text, set) {
   window.model = { text, set };

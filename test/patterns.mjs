@@ -58,9 +58,9 @@ export async function point(page, part) {
       const at = await frame.evaluate((p) => {
         const el = window.parts?.[p];
         if (!el?.isConnected) return null;
-        const { x, y, width, height } = el.getBoundingClientRect();
+        const { x, y, width, height } = window.measure(el);
         const outer = el.ownerDocument === document ? null : el.ownerDocument.defaultView.frameElement;
-        const offset = outer ? [outer.getBoundingClientRect().x + outer.clientLeft, outer.getBoundingClientRect().y + outer.clientTop] : [0, 0];
+        const offset = outer ? [window.measure(outer).x + outer.clientLeft, window.measure(outer).y + outer.clientTop] : [0, 0];
         return [x + width / 2 + offset[0], y + height / 2 + offset[1]];
       }, part).catch(() => null);
       if (!at) continue;
@@ -98,13 +98,25 @@ export async function press(page) {
   await page.mouse.down();
   await page.mouse.up();
 }
-export const recording = (browser) => until(() => browser.ops().includes('status'), 'the recording to start');
+/** What our pill next to the button says, or null. */
+export async function pill(browser, page) {
+  const frames = await browser.inContentScript(page, () => {
+    for (const el of document.querySelectorAll('div')) {
+      const status = chrome.dom.openOrClosedShadowRoot(el)?.querySelector('[role=status][popover]');
+      if (status) return status.textContent;
+    }
+    return null;
+  });
+  return frames.find((f) => f.value)?.value ?? null;
+}
+/** Waits for the pill, not for Verenu: until the page knows, a second click is ignored as a double click. */
+export const recording = (browser, page) => until(async () => (await pill(browser, page))?.includes('recording'), 'the recording to start');
 
 /** Click, speak, click. */
 export async function dictate(browser, page) {
   await approach(browser, page);
   await press(page);
-  await recording(browser);
+  await recording(browser, page);
   await press(page);
   await until(() => browser.ops().includes('stop'), 'the stop');
 }

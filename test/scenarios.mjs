@@ -1,7 +1,7 @@
 // Behaviour around the insertion: connection trouble, permission, hostile pages, our own windows.
 import { renameSync } from 'node:fs';
 import { EXTENSION_URL, sleep, until } from './harness.mjs';
-import { approach, dictate, frameWith, open, point, press, recording, site, text } from './patterns.mjs';
+import { approach, dictate, frameWith, open, pill, point, press, recording, site, text } from './patterns.mjs';
 
 /** `last` runs after everything else, because it ends the extension. @type {Array<{group: string, name: string, run: (t: any) => Promise<unknown>, last?: boolean}>} */
 export const SCENARIOS = [];
@@ -13,17 +13,6 @@ export function assert(condition, message) {
 }
 const equal = (got, want, what = 'value') => assert(JSON.stringify(got) === JSON.stringify(want), `${what}: got ${JSON.stringify(got)}, wanted ${JSON.stringify(want)}`);
 
-/** What our pill next to the button says, or null. */
-export async function pill(browser, page) {
-  const frames = await browser.inContentScript(page, () => {
-    for (const el of document.querySelectorAll('div')) {
-      const status = chrome.dom.openOrClosedShadowRoot(el)?.querySelector('[role=status][popover]');
-      if (status) return status.textContent;
-    }
-    return null;
-  });
-  return frames.find((f) => f.value)?.value ?? null;
-}
 const pillSays = (t, what) => until(async () => (await pill(t.browser, t.page))?.includes(what), `the pill to say "${what}"`);
 
 /** Presses a button in our pill, like a user would. */
@@ -57,6 +46,10 @@ const never = async (t, op, wait = 400) => {
   assert(!t.browser.ops().includes(op), `Verenu got "${op}"`);
 };
 const confirmWindow = (t) => until(() => t.browser.context.pages().find((p) => p.url().endsWith('/confirm.html')), 'the confirm window');
+/** The window closes on the click, sometimes before Playwright is done with it. What follows checks the answer. */
+const closedWhileClicking = (error) => {
+  if (!error.message.includes('has been closed')) throw error;
+};
 const noConfirmWindow = (t) => assert(!t.browser.context.pages().some((p) => p.url().endsWith('/confirm.html')), 'the confirm window opened');
 
 group = 'Site keeps its own dictation';
@@ -134,7 +127,7 @@ test('Enter and Space on the button', async (t) => {
     await until(() => t.browser.ops().includes('ready'), 'ready');
     await sleep(80);
     await t.page.keyboard.press(key);
-    await recording(t.browser);
+    await recording(t.browser, t.page);
     await pillSays(t, 'recording');
     await t.page.keyboard.press(key);
     await until(async () => await text(t.page) === 'Hello from Verenu.', 'the text');
@@ -194,14 +187,14 @@ test('Stop and Cancel in the pill', async (t) => {
 test('navigating away cancels', async (t) => {
   await go(t, 'field?textarea');
   await click(t);
-  await recording(t.browser);
+  await recording(t.browser, t.page);
   await t.page.goto(`${t.base}/field?text`);
   await until(() => t.browser.ops().includes('cancel'), 'cancel');
 });
 test('closing the tab cancels', async (t) => {
   await go(t, 'field?textarea');
   await click(t);
-  await recording(t.browser);
+  await recording(t.browser, t.page);
   await t.page.close();
   await until(() => t.browser.ops().includes('cancel'), 'cancel');
 });
@@ -311,7 +304,7 @@ test('caret kept when the box lost focus', async (t) => {
   });
   t.browser.control({ text: 'two' });
   await click(t);
-  await recording(t.browser);
+  await recording(t.browser, t.page);
   await t.page.evaluate(() => {
     window.parts.box.blur();
     window.getSelection().removeAllRanges();
@@ -342,7 +335,7 @@ for (const [name, change] of Object.entries({
   test(name, async (t) => {
     await go(t, 'field?textarea');
     await click(t);
-    await recording(t.browser);
+    await recording(t.browser, t.page);
     await t.page.evaluate(change);
     await press(t.page);
     await pillSays(t, 'Copy text');
@@ -385,7 +378,7 @@ test('first use asks in our own window, then remembers', async (t) => {
   equal(await ask.locator('h1').textContent(), `Let ${t.base} use Verenu for dictation?`, 'question');
   assert(await ask.locator('#yes').isDisabled(), 'Allow was ready at once');
   await never(t, 'start', 100);
-  await ask.locator('#yes').click();
+  await ask.locator('#yes').click().catch(closedWhileClicking);
   await pillSays(t, 'recording');
   await press(t.page);
   await until(async () => await text(t.page) === 'Hello from Verenu.', 'the text');
@@ -397,7 +390,7 @@ test('"Do not allow" gives the click back and is remembered', async (t) => {
   await t.browser.store({ sites: {} });
   await go(t, 'field?textarea');
   await click(t);
-  await (await confirmWindow(t)).locator('#no').click();
+  await (await confirmWindow(t)).locator('#no').click().catch(closedWhileClicking);
   await siteTookIt(t);
   equal(await t.browser.stored('sites'), { [t.base]: 'off' }, 'saved');
   await never(t, 'start', 100);
@@ -419,7 +412,7 @@ test('a frame from another origin does not inherit the page\'s permission', asyn
   await ask.waitForFunction(() => document.getElementById('origin')?.textContent);
   equal([await ask.locator('#origin').textContent(), await ask.locator('#top').textContent()], [t.other, t.base], 'question');
   await never(t, 'start', 100);
-  await ask.locator('#yes').click();
+  await ask.locator('#yes').click().catch(closedWhileClicking);
   await pillSays(t, 'recording');
   equal((await t.browser.stored('sites'))[`${t.other} in ${t.base}`], 'on', 'saved');
   equal(t.browser.log().find((e) => e.op === 'start').site, new URL(t.other).host, 'site name on the pill');
