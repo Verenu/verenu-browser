@@ -19,7 +19,7 @@
   const DICTATE = [
     // English
     ' dictat', ' voice typ', ' voice input', ' voice entry', ' voice to text', ' speech to text', ' speech input',
-    ' speech recognition', ' speak to type', ' talk to type', ' type with your voice', ' type by voice',
+    ' speech recognition', ' speak to type', ' type with your voice', ' type by voice',
     ' voice search', ' search by voice', ' search with your voice', ' search using voice', ' search with voice',
     ' translate by voice', ' speak to search', ' speak to translate',
     // German, Dutch
@@ -72,7 +72,7 @@
 
   const MICROPHONE = [
     ' mic ', ' microphone ', ' tap to speak', ' click to speak', ' start speaking', ' mikrofon', ' micro ', ' microfono',
-    ' microfone', ' microfon', ' microfoon', ' mikropon', ' micrô', ' μικρόφωνο', ' микрофон', ' мікрофон', 'ميكروفون',
+    ' microfone', ' microfon', ' microfoon', ' mikropon', ' micrô ', ' μικρόφωνο', ' микрофон', ' мікрофон', 'ميكروفون',
     'מיקרופון', 'میکروفون', 'माइक', 'মাইক্রোফোন', 'ไมโครโฟน', 'マイク', '麦克风', '麥克風', '话筒', '마이크',
   ];
 

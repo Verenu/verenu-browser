@@ -139,7 +139,7 @@
   // Chat sites turn a long paste into an attached file.
   const LONGEST_PASTE = 1500;
   /** @param {string} text @returns {string[]} */
-  const pieces = (text) => text.match(new RegExp(`[^]{1,${LONGEST_PASTE}}(?=\\s|$)|[^]{1,${LONGEST_PASTE}}`, 'g')) ?? [];
+  const pieces = (text) => text.match(new RegExp(`[^]{1,${LONGEST_PASTE}}(?=\\s|$)|[^]{1,${LONGEST_PASTE}}`, 'gu')) ?? [];
 
   /**
    * Every rich editor we tested (see docs/RESULTS.md) handles a paste

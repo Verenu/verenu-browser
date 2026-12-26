@@ -7,7 +7,7 @@
 import { composer, listen, MIC, model, parts } from './shell.js';
 const query = new URLSearchParams(location.search);
 const frame = document.createElement('iframe');
-frame.style.cssText = 'width:700px;height:200px;border:1px solid red';
+frame.style.cssText = 'width:700px;height:420px;border:1px solid red';
 const loaded = () => new Promise((done) => frame.addEventListener('load', done, { once: true }));
 const textarea = (doc) => {
   const el = doc.createElement('textarea');

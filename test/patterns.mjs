@@ -52,12 +52,14 @@ export async function frameWith(page, name) {
 
 /** The middle of the button or the box, in page coordinates. */
 export async function point(page, part) {
-  for (const frame of page.frames()) {
-    const handle = (await frame.evaluateHandle((p) => window.parts?.[p], part).catch(() => null))?.asElement();
-    const box = await handle?.boundingBox();
-    if (box) return [box.x + box.width / 2, box.y + box.height / 2];
-  }
-  throw new Error(`No ${part} on the page`);
+  return until(async () => {
+    for (const frame of page.frames()) {
+      const handle = (await frame.evaluateHandle((p) => window.parts?.[p], part).catch(() => null))?.asElement();
+      const box = await handle?.boundingBox().catch(() => null);
+      if (box) return [box.x + box.width / 2, box.y + box.height / 2];
+    }
+    return null;
+  }, `the ${part}`);
 }
 
 export async function open(browser, url) {
@@ -68,7 +70,13 @@ export async function open(browser, url) {
   return page;
 }
 export const text = async (page) => (await frameWith(page, 'model')).evaluate('model.text()').then((t) => t?.replace(/\n$/, ''));
-export const site = async (page) => (await frameWith(page, 'site')).evaluate('site');
+export async function site(page) {
+  for (const frame of page.frames()) {
+    const seen = await frame.evaluate('window.parts?.mic && window.site').catch(() => null);
+    if (seen) return seen;
+  }
+  throw new Error('No button on the page');
+}
 
 /** Moves to the button and waits until the content script knows whether Verenu is there. */
 export async function approach(browser, page) {
@@ -98,8 +106,9 @@ async function prepare(browser, base, { path, start = START, at = 5 }) {
   await sleep(550); // Editors merge edits made within half a second into one undo step.
   await page.mouse.click(...await point(page, 'box'));
   // Slowly: some editors read the caret from the page only a moment later.
-  await sleep(50);
+  await sleep(300);
   await page.keyboard.press('Control+Home');
+  await sleep(300);
   for (let i = 0; i < at; i++) {
     await sleep(30);
     await page.keyboard.press('ArrowRight');

@@ -257,7 +257,7 @@
     };
     port.onMessage.addListener((/** @type {any} */ message) => {
       if (dictation !== mine) return;
-      if (message.state === 'done') finish(mine, message.text);
+      if (message.state === 'done') message.text.trim() ? finish(mine, message.text) : fail('no_speech');
       else if (message.state === 'asking') indicator.show({ anchor, state: 'starting', text: 'Answer in the Verenu window' });
       else if (message.state === 'recording' || message.state === 'processing') setPhase(mine, message.state);
       else fail(message.code);
