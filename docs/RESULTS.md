@@ -1,6 +1,6 @@
 # Test results
 
-Written by `npm run results`. 441 of 441 checks passed, in Chromium with a fake Verenu host.
+Written by `npm run results`. 444 of 444 checks passed, in Chromium with a fake Verenu host.
 
 ## Text boxes
 
@@ -172,6 +172,7 @@ replaces the box and with it the undo history.
 | first use asks in our own window, then remembers | pass |
 | "Do not allow" gives the click back and is remembered | pass |
 | closing the question gives the click back and decides nothing | pass |
+| question about a very long name | pass |
 | a frame from another origin does not inherit the page's permission | pass |
 | a frame without an origin is left alone | pass |
 
@@ -196,6 +197,7 @@ replaces the box and with it the undo history.
 | page removes the pill: the recording is cancelled | pass |
 | button that became another one is not pressed for the user | pass |
 | page that stops our copy: the pill stays | pass |
+| document.open() while recording: cancelled | pass |
 
 ## Our own windows
 
@@ -204,6 +206,7 @@ replaces the box and with it the undo history.
 | connect shows the code and waits for Verenu | pass |
 | connect, denied | pass |
 | connect, Verenu not running | pass |
+| popup: a site is on only after Chrome granted it | pass |
 | popup: this site, the list and disconnecting | pass |
 
 ## Public sites

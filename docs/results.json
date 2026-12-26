@@ -1,5 +1,5 @@
 {
- "passed": 441,
+ "passed": 444,
  "failed": 0,
  "patterns": [
   {
@@ -1047,6 +1047,12 @@
   },
   {
    "group": "Permission",
+   "name": "question about a very long name",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Permission",
    "name": "a frame from another origin does not inherit the page's permission",
    "ok": true,
    "error": ""
@@ -1160,6 +1166,12 @@
    "error": ""
   },
   {
+   "group": "Hostile pages",
+   "name": "document.open() while recording: cancelled",
+   "ok": true,
+   "error": ""
+  },
+  {
    "group": "Our own windows",
    "name": "connect shows the code and waits for Verenu",
    "ok": true,
@@ -1174,6 +1186,12 @@
   {
    "group": "Our own windows",
    "name": "connect, Verenu not running",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Our own windows",
+   "name": "popup: a site is on only after Chrome granted it",
    "ok": true,
    "error": ""
   },
