@@ -1,5 +1,5 @@
 {
- "passed": 366,
+ "passed": 367,
  "failed": 0,
  "patterns": [
   {
@@ -798,6 +798,12 @@
   {
    "group": "Text box",
    "name": "right box: nearest when nothing is shared",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "a site rule picks the button and the box, or leaves the button alone",
    "ok": true,
    "error": ""
   },

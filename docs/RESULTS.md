@@ -1,6 +1,6 @@
 # Test results
 
-Written by `npm run results`. 366 of 366 checks passed, in Chromium with a fake Verenu host.
+Written by `npm run results`. 367 of 367 checks passed, in Chromium with a fake Verenu host.
 
 ## Text boxes
 
@@ -130,6 +130,7 @@ replaces the box and with it the undo history.
 | right box: last focused in the form | pass |
 | right box: editor, not the font size field | pass |
 | right box: nearest when nothing is shared | pass |
+| a site rule picks the button and the box, or leaves the button alone | pass |
 | replaces the selection | pass |
 | caret kept when the box lost focus | pass |
 | text over maxlength: offers Copy, and the page cannot read it | pass |
