@@ -43,15 +43,17 @@
     }
   }
 
-  async function refreshMode(maxAge = 2000) {
+  /** @param {number} [maxAge] @param {boolean} [early] only asks Verenu on sites the user already allowed */
+  async function refreshMode(maxAge = 2000, early = false) {
     if (performance.now() - askedAt < maxAge || document.visibilityState !== 'visible') return;
     askedAt = performance.now();
     try {
-      mode = (await chrome.runtime.sendMessage({ type: 'mode' })).value ?? 'off';
+      mode = (await chrome.runtime.sendMessage({ type: 'mode', early })).value ?? 'off';
     } catch {
       mode = 'off';
     }
     modeAt = performance.now();
+    if (early && mode === 'off') askedAt = -Infinity;
   }
 
   /** The dictation button under an event. Any surprise from the page means "not ours". @param {Event} event */
@@ -83,7 +85,8 @@
     clearInterval(hoverTimer);
     if (!button) {
       if (e.type === 'pointerover') hover = null;
-      else if (boxes.focused()) refreshMode(30_000);
+      // A finger does not hover, so get ready when the user goes to a text box.
+      else if (boxes.focused()) refreshMode(30_000, true);
       return;
     }
     if (e.type === 'pointerover') {
@@ -164,10 +167,7 @@
     if (press?.taken) swallow(e);
   });
   on(['keydown'], (e) => {
-    if (e.key === 'Escape' && dictation) {
-      swallow(e);
-      end();
-    }
+    cancelOnEscape(e);
     if (e.key !== 'Enter' && e.key !== ' ') return;
     if (!e.repeat) {
       begin(e);
@@ -180,6 +180,15 @@
     if (press) press.at = performance.now();
     if (press?.taken) swallow(e);
   });
+
+  /** @param {KeyboardEvent} e */
+  function cancelOnEscape(e) {
+    if (e.key !== 'Escape' || !dictation) return;
+    swallow(e);
+    end();
+  }
+  /** Frames inside this page that can hold the caret while we record. @type {WeakSet<Window>} */
+  const framesWithEscape = new WeakSet([window]);
 
   // --- Dictating ---
 
@@ -235,16 +244,12 @@
       return button && replay(button, rect);
     }
     indicator.hide();
-    const mine = (dictation = { phase: 'starting', button, box: boxes.remember(box, button), anchor, port });
-    // Escape must also work while the caret is in a frame inside this page.
     const frame = box.ownerDocument.defaultView;
-    if (frame && frame !== window) {
-      on(['keydown'], (e) => {
-        if (e.key !== 'Escape' || dictation !== mine) return;
-        swallow(e);
-        end();
-      }, /** @type {any} */ (frame));
+    if (frame && !framesWithEscape.has(frame)) {
+      framesWithEscape.add(frame);
+      on(['keydown'], cancelOnEscape, frame);
     }
+    const mine = (dictation = { phase: 'starting', button, box: boxes.remember(box, button), anchor, port });
 
     /** @param {string} code */
     const fail = (code) => {

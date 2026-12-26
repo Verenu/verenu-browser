@@ -7,12 +7,12 @@ const isOurPage = (sender) => sender?.id === chrome.runtime.id && sender.origin 
 
 /**
  * For a content script: what a click on the site's button should do now.
- * @param {chrome.runtime.MessageSender} sender
+ * @param {chrome.runtime.MessageSender} sender @param {boolean} early no button is in sight yet
  */
-async function mode(sender) {
+async function mode(sender, early) {
   const site = sites.siteOf(sender);
   const decision = site ? await sites.decisionFor(site) : 'off';
-  if (decision === 'off') return 'off';
+  if (decision === 'off' || (early && decision === 'ask')) return 'off';
   return (await connection.readiness()) === 'ready' ? decision : 'off';
 }
 
@@ -30,7 +30,7 @@ const PAGE_REQUESTS = {
 };
 
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
-  const work = isOurPage(sender) ? PAGE_REQUESTS[message.type]?.(message) : message.type === 'mode' ? mode(sender) : null;
+  const work = isOurPage(sender) ? PAGE_REQUESTS[message.type]?.(message) : message.type === 'mode' ? mode(sender, message.early === true) : null;
   if (!work) return false;
   work.then((value) => reply({ value }), (error) => reply({ error: error.code ?? 'internal' }));
   return true;

@@ -1,13 +1,15 @@
 // Runs everything in one browser, one page at a time.
-//   node test/run.mjs            all checks, and writes docs/RESULTS.md and docs/results.json
-//   node test/run.mjs <regex>    only what matches, and writes nothing
+//   node test/run.mjs            all checks
+//   node test/run.mjs --write    all checks, and writes docs/RESULTS.md and docs/results.json
+//   node test/run.mjs <regex>    only what matches
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { launch, RESULTS, serve } from './harness.mjs';
 import { check, open, PATTERNS, press, site } from './patterns.mjs';
 import { SCENARIOS } from './scenarios.mjs';
 
-const only = process.argv[2] && new RegExp(process.argv[2], 'i');
+const write = process.argv[2] === '--write';
+const only = !write && process.argv[2] && new RegExp(process.argv[2], 'i');
 const wanted = (/** @type {string} */ name) => !only || only.test(name);
 const server = await serve();
 const browser = await launch({ sites: { [server.url]: 'on' } });
@@ -73,7 +75,7 @@ const failed = results.filter((ok) => !ok).length;
 console.log(`${results.length - failed} of ${results.length} checks passed`);
 process.exitCode = failed ? 1 : 0;
 
-if (!only) {
+if (write) {
   const columns = [...new Set(patterns.flatMap((p) => Object.keys(p.checks)))];
   const cell = (value) => (value === undefined ? 'n/a' : value === true ? 'pass' : `**FAIL** ${String(value).replaceAll('|', '\\|').slice(0, 120)}`);
   const groups = Object.groupBy(scenarios, (s) => s.group);

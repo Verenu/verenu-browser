@@ -78,6 +78,18 @@
     return inner ? inner.getAttribute('aria-label') || inner.getAttribute('title') || inner.getAttribute('alt') || inner.textContent || '' : '';
   }
 
+  /** The text a user can see: not what is there for screen readers or later. @param {Element} el */
+  function shownText(el) {
+    const texts = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let shown = '';
+    for (let node = texts.nextNode(); node && shown.length < 200; node = texts.nextNode()) {
+      const holder = node.parentElement;
+      if (!holder || !node.textContent?.trim() || holder.offsetWidth < 3) continue;
+      if (holder.checkVisibility({ opacityProperty: true, visibilityProperty: true })) shown += ` ${node.textContent.trim()}`;
+    }
+    return shown.trim();
+  }
+
   /** @param {Element} el @returns {Facts} */
   function factsOf(el) {
     const parts = [el, ...[...el.querySelectorAll('*')].slice(0, 24)];
@@ -97,13 +109,15 @@
         if (file) ids.push(file);
       }
     }
-    let text = (el.textContent ?? '').trim().slice(0, 200);
-    if (rules.ICON_TEXT.includes(text)) {
+    // Text can name the button and still be hidden, so the name uses all of it.
+    let name = (el.textContent ?? '').trim().slice(0, 200);
+    let text = shownText(el);
+    if (rules.ICON_TEXT.includes(name)) {
       icon = true;
-      text = '';
+      name = text = '';
     }
     return {
-      label: labelOf(el), text, ids: ids.join(' '), icon,
+      label: labelOf(el) || name, text, ids: ids.join(' '), icon,
       toggle: el.hasAttribute('aria-pressed') || el.hasAttribute('aria-checked') || el.getAttribute('role') === 'switch',
     };
   }

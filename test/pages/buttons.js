@@ -18,6 +18,7 @@ window.rows = [
   [`<span class="voice-input-icon" style="cursor:pointer;display:inline-block;width:30px;height:30px">${MIC}</span>`, true],
   [`<button><span style="position:absolute;clip-path:inset(50%)">Voice typing</span>${MIC}</button>`, true],
   [`<button>${MIC} Dictate</button>`, true],
+  [`<button aria-label="Translate by voice">${MIC}<span style="opacity:0">Busy</span></button>`, true],
   [`<button aria-label="Dictate" disabled>${MIC}</button>`, false],
   [`<button aria-label="Mute microphone">${MIC}</button>`, false],
   [`<button aria-label="Turn off microphone (ctrl + d)">${MIC}</button>`, false],

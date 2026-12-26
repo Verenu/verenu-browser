@@ -2,9 +2,15 @@
   "name": "verenu-chrome",
   "version": "0.1.0",
   "private": true,
+  "description": "Use Verenu for a website's own dictation button.",
   "type": "module",
   "license": "MIT",
-  "description": "Use Verenu for a website's own dictation button.",
+  "scripts": {
+    "typecheck": "tsc-rs -p .",
+    "test": "node --test test/unit.test.mjs && node test/run.mjs",
+    "results": "node test/run.mjs --write",
+    "survey": "node test/survey.mjs"
+  },
   "devDependencies": {
     "@angular/common": "^22.3.4",
     "@angular/compiler": "^22.3.4",
