@@ -40,7 +40,12 @@ The extension does not run in Incognito, so it never remembers a site from there
   page it is embedded in.
 - The page gets the text only by it arriving in the text box, always as plain text.
 - The access token stays in the extension's service worker. Content scripts and pages cannot read it.
-- Verenu shows its recording pill, with the site's name, for as long as it records.
+- The page must not have moved the button under the pointer, moved the focus to it, or made it see-through
+  over another button. If it hides or removes our recording pill, the recording is cancelled.
+- Text never goes into a box the user cannot see, such as one in a closed drawer. If the box is gone when the
+  text arrives, the pill offers **Copy text**.
+- Verenu shows its recording pill, with the site's name, for as long as it records. A site whose name Verenu
+  cannot show, such as one with an underscore or a bare IPv6 address, keeps its own dictation.
 
 ## How it works
 
@@ -81,6 +86,9 @@ lines list what it can be told to do. `test/survey.mjs` finds the buttons and bo
 dictates into one, and writes a JSON file and screenshots to `test-results/survey/`. It never signs in or
 submits.
 
+`test/public-sites.md` holds the results of the public site survey. `npm run results` copies it into
+`docs/RESULTS.md`.
+
 A new editor or widget needs a page in `test/pages`, a line in `test/patterns.mjs`, and a new results file.
 
 ## Known limits
@@ -91,10 +99,15 @@ A new editor or widget needs a page in `test/pages`, a line in `test/patterns.mj
   own dictation.
 - When the click is given back to the site it is a scripted click. A site that insists on real clicks ignores
   it, and you have to click again.
+- A button that only shows a microphone, without a word or id about dictation, is used only if there is a
+  text box close to it. Pages about microphone icons can still have such buttons.
+- With the keyboard, the button works after you moved to it with Tab or an arrow key, not when the page put
+  the focus there.
 - A site you allowed could paint a picture over its own button so that you do not know what you click. Verenu's
   pill still shows that it records.
 - Text that a site cannot take, for example more than a field's maximum length, is offered with a
   **Copy text** button.
+- Plate drops the spaces around the text, so it can run into the word next to it.
 - Turning off all sites also takes back the permission for single sites. Chrome does that; turn them on again
   in the popup.
 - A frame from another site only works if you turned on all sites, or that site as well.

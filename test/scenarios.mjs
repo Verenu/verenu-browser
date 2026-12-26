@@ -530,6 +530,15 @@ test('focus moved to the button while the user types', async (t) => {
   await t.page.keyboard.type('a b', { delay: 60 });
   await never(t, 'start');
 });
+test('button that jumps under a finger', async (t) => {
+  await go(t, 'hostile?moving');
+  await t.page.touchscreen.tap(...await point(t.page, 'box'));
+  await until(() => t.browser.ops().includes('ready'), 'ready');
+  const at = await point(t.page, 'mic');
+  await t.page.evaluate(() => window.jump());
+  await t.page.touchscreen.tap(...at);
+  await never(t, 'start');
+});
 test('button without a face over another one', async (t) => {
   await go(t, 'hostile?bare');
   await approach(t.browser, t.page);

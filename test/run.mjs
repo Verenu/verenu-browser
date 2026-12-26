@@ -2,7 +2,7 @@
 //   node test/run.mjs            all checks
 //   node test/run.mjs --write    all checks, and writes docs/RESULTS.md and docs/results.json
 //   node test/run.mjs <regex>    only what matches
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { launch, RESULTS, serve } from './harness.mjs';
 import { check, open, PATTERNS, press, site } from './patterns.mjs';
@@ -104,5 +104,6 @@ ${patterns.map((p) => `| ${p.name} | ${columns.map((c) => cell(p.checks[c])).joi
 ${buttons.map((b) => `| \`${b.name}\` | ${b.expected ? 'yes' : 'no'} | ${cell(b.ok || 'detected wrongly')} |`).join('\n')}
 
 ${Object.entries(groups).map(([group, list]) => `## ${group}\n\n| Case | Result |\n|---|---|\n${list.map((s) => `| ${s.name} | ${cell(s.ok || s.error)} |`).join('\n')}`).join('\n\n')}
-`);
+
+${readFileSync(join(import.meta.dirname, 'public-sites.md'), 'utf8')}`);
 }

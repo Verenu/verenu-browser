@@ -1,6 +1,6 @@
 # Test results
 
-Written by `npm run results`. 367 of 367 checks passed, in Chromium with a fake Verenu host.
+Written by `npm run results`. 437 of 437 checks passed, in Chromium with a fake Verenu host.
 
 ## Text boxes
 
@@ -32,6 +32,7 @@ replaces the box and with it the undo history.
 | CodeMirror 6 | pass | pass | pass | pass | pass | pass | pass | pass |
 | Monaco (EditContext) | pass | pass | pass | pass | pass | pass | pass | pass |
 | Monaco (textarea) | pass | pass | pass | pass | pass | pass | pass | pass |
+| Ace | pass | pass | pass | pass | pass | pass | pass | pass |
 | Trix | pass | pass | pass | pass | pass | pass | pass | pass |
 | React controlled textarea | pass | pass | pass | pass | pass | pass | pass | pass |
 | React, renders every 50 ms | pass | pass | pass | pass | pass | pass | pass | pass |
@@ -84,6 +85,22 @@ replaces the box and with it the undo history.
 | `<a href="/podcasts"><svg/></a>` | no | pass |
 | `<button aria-label="Microsoft account">M</button>` | no | pass |
 | `<button aria-label="Search by voice"><svg/></button> (no text box)` | no | pass |
+| `<a data-tooltip="Clear Dictation Notepad" href="#" class="btn btn-clear"><span>Clear</span></a>` | no | pass |
+| `<a href="#" class="btn-mic btn"><span class="listen">Start</span></a>` | yes | pass |
+| `<span role="button" class="accept" style="cursor:pointer"><img title="Accept dictated text" alt="Accept text button" width="30" height="30"></span>` | no | pass |
+| `<div role="button" id="mic" title="Start / stop" style="width:30px;height:30px"></div>` | yes | pass |
+| `<button id="mic-launcher">Test my mic</button>` | no | pass |
+| `<button>Click here to allow access to microphone identifiers</button>` | no | pass |
+| `<a href="#speech-recognition-modes">Speech Recognition Modes</a>` | no | pass |
+| `<nav><a href="#">Dictate</a></nav>` | no | pass |
+| `<a href="#" class="google-anno" data-google-vignette="false">microphone</a>` | no | pass |
+| `<span tabindex="0" role="combobox" aria-expanded="false" aria-label="dropdownlist"><select id="stt-styling"><option>Style</option></select></span>` | no | pass |
+| `<button role="tab">Speech to Text</button>` | no | pass |
+| `<a href="#" id="ca-talk-sticky-header"><span class="mw-ui-icon-speechBubbles">T</span></a>` | no | pass |
+| `<button aria-label="Speech Recognize" aria-pressed="false"><svg/></button>` | yes | pass |
+| `<button aria-label="Speech Recognize" aria-haspopup="true">v</button>` | no | pass |
+| `<button aria-expanded="false">Voice to text in other apps</button>` | no | pass |
+| `<button aria-label="Copy URL for microphone icon">Font Awesome</button>` | no | pass |
 
 ## Site keeps its own dictation
 
@@ -139,6 +156,47 @@ replaces the box and with it the undo history.
 | text is never treated as HTML | pass |
 | keyboard command in a page without a button | pass |
 | keyboard command without a text box | pass |
+| bare microphone far from any box: left to the site | pass |
+| box in a closed drawer | pass |
+| box beside the visible part of its panel | pass |
+| box in a folded panel | pass |
+| box in a faded out panel | pass |
+| drawer that closes while recording: offers Copy | pass |
+| button in a dialog over a link | pass |
+| textarea: box never clicked | pass |
+| input type=text: box never clicked | pass |
+| input type=search: box never clicked | pass |
+| input type=url: box never clicked | pass |
+| input type=tel: box never clicked | pass |
+| contenteditable: box never clicked | pass |
+| contenteditable=plaintext-only: box never clicked | pass |
+| Lexical: box never clicked | pass |
+| ProseMirror (Enter sends): box never clicked | pass |
+| TipTap (Enter sends): box never clicked | pass |
+| Slate: box never clicked | pass |
+| Quill: box never clicked | pass |
+| Draft.js: box never clicked | pass |
+| CKEditor 5: box never clicked | pass |
+| TinyMCE (iframe): box never clicked | pass |
+| CodeMirror 5: box never clicked | pass |
+| CodeMirror 6: box never clicked | pass |
+| Monaco (EditContext): box never clicked | pass |
+| Monaco (textarea): box never clicked | pass |
+| Ace: box never clicked | pass |
+| Trix: box never clicked | pass |
+| React controlled textarea: box never clicked | pass |
+| React, renders every 50 ms: box never clicked | pass |
+| Vue textarea: box never clicked | pass |
+| Svelte bound textarea: box never clicked | pass |
+| Angular reactive form: box never clicked | pass |
+| open shadow DOM, two levels: box never clicked | pass |
+| closed shadow DOM, two levels: box never clicked | pass |
+| contenteditable in closed shadow DOM: box never clicked | pass |
+| same-origin iframe: box never clicked | pass |
+| srcdoc iframe: box never clicked | pass |
+| about:blank iframe: box never clicked | pass |
+| button in iframe, box outside: box never clicked | pass |
+| designMode iframe: box never clicked | pass |
 
 ## Permission
 
@@ -165,6 +223,11 @@ replaces the box and with it the undo history.
 | page that rewired the DOM | pass |
 | content scripts cannot read the token | pass |
 | the extension cannot use the network | pass |
+| focus moved to the button while the user types | pass |
+| button without a face over another one | pass |
+| page removes the pill: the recording is cancelled | pass |
+| button that became another one is not pressed for the user | pass |
+| page that stops our copy: the pill stays | pass |
 
 ## Our own windows
 

@@ -1,5 +1,5 @@
 {
- "passed": 367,
+ "passed": 437,
  "failed": 0,
  "patterns": [
   {
@@ -252,6 +252,19 @@
   },
   {
    "name": "Monaco (textarea)",
+   "checks": {
+    "button found": true,
+    "text once in model": true,
+    "site saw nothing": true,
+    "caret after text": true,
+    "undo": true,
+    "lines, emoji, RTL": true,
+    "4,000 characters": true,
+    "site button works without Verenu": true
+   }
+  },
+  {
+   "name": "Ace",
    "checks": {
     "button found": true,
     "text once in model": true,
@@ -618,6 +631,86 @@
    "name": "<button aria-label=\"Search by voice\"><svg/></button> (no text box)",
    "expected": false,
    "ok": true
+  },
+  {
+   "name": "<a data-tooltip=\"Clear Dictation Notepad\" href=\"#\" class=\"btn btn-clear\"><span>Clear</span></a>",
+   "expected": false,
+   "ok": true
+  },
+  {
+   "name": "<a href=\"#\" class=\"btn-mic btn\"><span class=\"listen\">Start</span></a>",
+   "expected": true,
+   "ok": true
+  },
+  {
+   "name": "<span role=\"button\" class=\"accept\" style=\"cursor:pointer\"><img title=\"Accept dictated text\" alt=\"Accept text button\" width=\"30\" height=\"30\"></span>",
+   "expected": false,
+   "ok": true
+  },
+  {
+   "name": "<div role=\"button\" id=\"mic\" title=\"Start / stop\" style=\"width:30px;height:30px\"></div>",
+   "expected": true,
+   "ok": true
+  },
+  {
+   "name": "<button id=\"mic-launcher\">Test my mic</button>",
+   "expected": false,
+   "ok": true
+  },
+  {
+   "name": "<button>Click here to allow access to microphone identifiers</button>",
+   "expected": false,
+   "ok": true
+  },
+  {
+   "name": "<a href=\"#speech-recognition-modes\">Speech Recognition Modes</a>",
+   "expected": false,
+   "ok": true
+  },
+  {
+   "name": "<nav><a href=\"#\">Dictate</a></nav>",
+   "expected": false,
+   "ok": true
+  },
+  {
+   "name": "<a href=\"#\" class=\"google-anno\" data-google-vignette=\"false\">microphone</a>",
+   "expected": false,
+   "ok": true
+  },
+  {
+   "name": "<span tabindex=\"0\" role=\"combobox\" aria-expanded=\"false\" aria-label=\"dropdownlist\"><select id=\"stt-styling\"><option>Style</option></select></span>",
+   "expected": false,
+   "ok": true
+  },
+  {
+   "name": "<button role=\"tab\">Speech to Text</button>",
+   "expected": false,
+   "ok": true
+  },
+  {
+   "name": "<a href=\"#\" id=\"ca-talk-sticky-header\"><span class=\"mw-ui-icon-speechBubbles\">T</span></a>",
+   "expected": false,
+   "ok": true
+  },
+  {
+   "name": "<button aria-label=\"Speech Recognize\" aria-pressed=\"false\"><svg/></button>",
+   "expected": true,
+   "ok": true
+  },
+  {
+   "name": "<button aria-label=\"Speech Recognize\" aria-haspopup=\"true\">v</button>",
+   "expected": false,
+   "ok": true
+  },
+  {
+   "name": "<button aria-expanded=\"false\">Voice to text in other apps</button>",
+   "expected": false,
+   "ok": true
+  },
+  {
+   "name": "<button aria-label=\"Copy URL for microphone icon\">Font Awesome</button>",
+   "expected": false,
+   "ok": true
   }
  ],
  "scenarios": [
@@ -856,6 +949,252 @@
    "error": ""
   },
   {
+   "group": "Text box",
+   "name": "bare microphone far from any box: left to the site",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "box in a closed drawer",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "box beside the visible part of its panel",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "box in a folded panel",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "box in a faded out panel",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "drawer that closes while recording: offers Copy",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "button in a dialog over a link",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "textarea: box never clicked",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "input type=text: box never clicked",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "input type=search: box never clicked",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "input type=url: box never clicked",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "input type=tel: box never clicked",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "contenteditable: box never clicked",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "contenteditable=plaintext-only: box never clicked",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "Lexical: box never clicked",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "ProseMirror (Enter sends): box never clicked",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "TipTap (Enter sends): box never clicked",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "Slate: box never clicked",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "Quill: box never clicked",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "Draft.js: box never clicked",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "CKEditor 5: box never clicked",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "TinyMCE (iframe): box never clicked",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "CodeMirror 5: box never clicked",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "CodeMirror 6: box never clicked",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "Monaco (EditContext): box never clicked",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "Monaco (textarea): box never clicked",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "Ace: box never clicked",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "Trix: box never clicked",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "React controlled textarea: box never clicked",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "React, renders every 50 ms: box never clicked",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "Vue textarea: box never clicked",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "Svelte bound textarea: box never clicked",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "Angular reactive form: box never clicked",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "open shadow DOM, two levels: box never clicked",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "closed shadow DOM, two levels: box never clicked",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "contenteditable in closed shadow DOM: box never clicked",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "same-origin iframe: box never clicked",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "srcdoc iframe: box never clicked",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "about:blank iframe: box never clicked",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "button in iframe, box outside: box never clicked",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Text box",
+   "name": "designMode iframe: box never clicked",
+   "ok": true,
+   "error": ""
+  },
+  {
    "group": "Permission",
    "name": "first use asks in our own window, then remembers",
    "ok": true,
@@ -948,6 +1287,36 @@
   {
    "group": "Hostile pages",
    "name": "the extension cannot use the network",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Hostile pages",
+   "name": "focus moved to the button while the user types",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Hostile pages",
+   "name": "button without a face over another one",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Hostile pages",
+   "name": "page removes the pill: the recording is cancelled",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Hostile pages",
+   "name": "button that became another one is not pressed for the user",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Hostile pages",
+   "name": "page that stops our copy: the pill stays",
    "ok": true,
    "error": ""
   },

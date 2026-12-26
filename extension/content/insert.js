@@ -194,8 +194,9 @@
     return false;
   }
 
-  // BlockNote and Plate read a plain paste as Markdown and drop the spaces around it.
-  const TRIMS_PASTE = '.bn-editor, .slate-editor';
+  // BlockNote reads a plain paste as Markdown and drops the spaces around it. So
+  // does Plate, but a typed space leaves its caret inside the next word.
+  const TRIMS_PASTE = '.bn-editor';
   /** @param {HTMLElement} box @param {string} text */
   async function insertTrimmed(box, text) {
     for (const piece of pieces(text)) {
@@ -205,7 +206,11 @@
       }
       if (!await place(box, piece.trim())) return false;
     }
-    if (text.endsWith(' ')) type(box, ' ');
+    if (text.endsWith(' ')) {
+      await settle();
+      type(box, ' ');
+      await settle();
+    }
     return true;
   }
 
