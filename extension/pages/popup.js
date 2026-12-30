@@ -1,3 +1,4 @@
+import { roundCorners } from './corners.js';
 import { $, PROBLEMS, request } from './request.js';
 
 const ALL_SITES = { origins: ['https://*/*', 'http://*/*'] };
@@ -150,3 +151,4 @@ $('shortcut').addEventListener('click', () => {
 });
 
 await Promise.all([showStatus(), showSites()]);
+if (tab?.id && $('site').checked) await roundCorners(tab.id);

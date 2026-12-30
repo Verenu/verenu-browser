@@ -1,7 +1,7 @@
 // Behaviour around the insertion: connection trouble, permission, hostile pages, our own windows.
 import { renameSync } from 'node:fs';
 import { EXTENSION_URL, sleep, until } from './harness.mjs';
-import { approach, dictate, frameWith, open, pill, point, press, recording, site, text } from './patterns.mjs';
+import { approach, dictate, frameWith, open, phase, pill, point, press, recording, site, text } from './patterns.mjs';
 
 /** `last` runs after everything else, because it ends the extension. @type {Array<{group: string, name: string, run: (t: any) => Promise<unknown>, last?: boolean}>} */
 export const SCENARIOS = [];
@@ -167,7 +167,7 @@ test('Enter and Space on the button', async (t) => {
     await sleep(80);
     await t.page.keyboard.press(key);
     await recording(t.browser, t.page);
-    await pillSays(t, 'recording');
+    await recording(t.browser, t.page);
     await t.page.keyboard.press(key);
     await until(async () => await text(t.page) === 'Hello from Verenu.', 'the text');
     equal((await site(t.page)).events, [], 'site events');
@@ -180,7 +180,7 @@ test('touch', async (t) => {
   await until(() => t.browser.ops().includes('ready'), 'ready');
   await sleep(80);
   await t.page.touchscreen.tap(...await point(t.page, 'mic'));
-  await pillSays(t, 'recording');
+  await recording(t.browser, t.page);
   await t.page.touchscreen.tap(...await point(t.page, 'mic'));
   await until(async () => await text(t.page) === 'Hello from Verenu.', 'the text');
   equal((await site(t.page)).events, [], 'site events');
@@ -190,14 +190,14 @@ test('a double click starts once and does not stop', async (t) => {
   await go(t, 'field?textarea');
   await approach(t.browser, t.page);
   await t.page.mouse.dblclick(...await point(t.page, 'mic'));
-  await pillSays(t, 'recording');
+  await recording(t.browser, t.page);
   await never(t, 'stop');
 });
 test('Escape cancels and the page does not see it', async (t) => {
   await go(t, 'field?textarea');
   await t.page.evaluate(() => addEventListener('keydown', (e) => { window.escaped ||= e.key === 'Escape'; }, true));
   await click(t);
-  await pillSays(t, 'recording');
+  await recording(t.browser, t.page);
   await t.page.keyboard.press('Escape');
   await until(() => t.browser.ops().includes('cancel'), 'cancel');
   equal(await pill(t.browser, t.page), null, 'pill');
@@ -207,21 +207,73 @@ test('Escape cancels while the caret is in an editor iframe', async (t) => {
   await go(t, 'tinymce');
   await t.page.mouse.click(...await point(t.page, 'box'));
   await click(t);
-  await pillSays(t, 'recording');
+  await recording(t.browser, t.page);
   await t.page.keyboard.press('Escape');
   await until(() => t.browser.ops().includes('cancel'), 'cancel');
 });
-test('Stop and Cancel in the pill', async (t) => {
+test('no bar of ours: the page has nothing of us to see or hide', async (t) => {
   await go(t, 'field?textarea');
   await click(t);
-  await pillSays(t, 'recording');
-  await pressPill(t, 'Cancel');
-  await until(() => t.browser.ops().includes('cancel'), 'cancel');
-  await sleep(200);
+  await recording(t.browser, t.page);
+  await sleep(300);
+  equal([await pill(t.browser, t.page), await t.page.evaluate(() => document.documentElement.querySelectorAll(':scope > div').length)], [null, 0], 'what is in the page');
   await press(t.page);
-  await pillSays(t, 'recording');
-  await pressPill(t, 'Stop');
   await until(async () => await text(t.page) === 'Hello from Verenu.', 'the text');
+});
+test('held: records until it is let go', async (t) => {
+  await go(t, 'field?textarea');
+  await approach(t.browser, t.page);
+  await t.page.mouse.down();
+  await recording(t.browser, t.page);
+  await sleep(500);
+  assert(!t.browser.ops().includes('stop'), 'it stopped too early');
+  await t.page.mouse.move(5, 5);
+  await t.page.mouse.up();
+  await until(async () => await text(t.page) === 'Hello from Verenu.', 'the text');
+  equal((await site(t.page)).events, [], 'site events');
+});
+test('held and let go before Verenu answered', async (t) => {
+  t.browser.control({ startDelay: 900 });
+  await go(t, 'field?textarea');
+  await approach(t.browser, t.page);
+  await t.page.mouse.down();
+  await sleep(600);
+  await t.page.mouse.up();
+  await until(async () => await text(t.page) === 'Hello from Verenu.', 'the text');
+  equal(t.browser.ops().filter((op) => op === 'start' || op === 'stop'), ['start', 'stop'], 'requests');
+});
+test('a slow click is still a click', async (t) => {
+  await go(t, 'field?textarea');
+  await approach(t.browser, t.page);
+  await t.page.mouse.down();
+  await sleep(330);
+  await t.page.mouse.up();
+  await recording(t.browser, t.page);
+  await never(t, 'stop');
+});
+test('a held press while recording stops once', async (t) => {
+  await go(t, 'field?textarea');
+  await click(t);
+  await recording(t.browser, t.page);
+  await t.page.mouse.down();
+  await sleep(700);
+  await t.page.mouse.up();
+  await until(async () => await text(t.page) === 'Hello from Verenu.', 'the text');
+  equal(t.browser.ops().filter((op) => op === 'start').length, 1, 'starts');
+});
+test('held with a finger', async (t) => {
+  await go(t, 'field?textarea');
+  await t.page.touchscreen.tap(...await point(t.page, 'box'));
+  await until(() => t.browser.ops().includes('ready'), 'ready');
+  await sleep(80);
+  const [x, y] = await point(t.page, 'mic');
+  const cdp = await t.browser.context.newCDPSession(t.page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  await recording(t.browser, t.page);
+  await sleep(500);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await until(async () => await text(t.page) === 'Hello from Verenu.', 'the text');
+  equal((await site(t.page)).events, [], 'site events');
 });
 test('navigating away cancels', async (t) => {
   await go(t, 'field?textarea');
@@ -247,8 +299,9 @@ test('cancelled from Verenu', async (t) => {
   t.browser.control({ during: 'user_cancel' });
   await go(t, 'field?textarea');
   await click(t);
-  await pillSays(t, 'recording');
-  await until(async () => await pill(t.browser, t.page) === null, 'the pill to go');
+  await recording(t.browser, t.page);
+  await until(async () => !await phase(t.browser, t.page), 'the end');
+  equal(await pill(t.browser, t.page), null, 'message');
   equal([await text(t.page), (await site(t.page)).dictations], ['', 0], 'text and site clicks');
 });
 for (const [name, during, says] of [
@@ -265,7 +318,7 @@ for (const [name, during, says] of [
     else {
       t.browser.control();
       await press(t.page);
-      await pillSays(t, 'recording');
+      await recording(t.browser, t.page);
       await press(t.page);
       await until(async () => await text(t.page) === 'Hello from Verenu.', 'the next dictation');
     }
@@ -277,11 +330,12 @@ test('nothing heard', async (t) => {
   await dictate(t.browser, t.page);
   await pillSays(t, 'heard no speech');
 });
-test('slow result shows that Verenu is writing', async (t) => {
+test('slow result: we wait, and show nothing', async (t) => {
   t.browser.control({ processing: 1500 });
   await go(t, 'field?textarea');
   await dictate(t.browser, t.page);
-  await pillSays(t, 'writing');
+  await until(async () => await phase(t.browser, t.page) === 'processing', 'the wait for Verenu');
+  equal(await pill(t.browser, t.page), null, 'a bar of ours');
   await until(async () => await text(t.page) === 'Hello from Verenu.', 'the text');
 });
 
@@ -395,7 +449,7 @@ test('keyboard command in a page without a button', async (t) => {
   await go(t, 'field?none');
   await t.page.mouse.click(...await point(t.page, 'box'));
   await t.browser.command(t.page);
-  await pillSays(t, 'recording');
+  await recording(t.browser, t.page);
   await t.browser.command(t.page);
   await until(async () => await text(t.page) === 'Hello from Verenu.', 'the text');
 });
@@ -841,7 +895,7 @@ test('first use asks in our own window, then remembers', async (t) => {
   assert(await ask.locator('#yes').isDisabled(), 'Allow was ready at once');
   await never(t, 'start', 100);
   await ask.locator('#yes').click().catch(closedWhileClicking);
-  await pillSays(t, 'recording');
+  await recording(t.browser, t.page);
   await press(t.page);
   await until(async () => await text(t.page) === 'Hello from Verenu.', 'the text');
   equal(await t.browser.stored('sites'), { [t.base]: 'on' }, 'saved');
@@ -904,7 +958,7 @@ test('a frame from another origin does not inherit the page\'s permission', asyn
   equal([await ask.locator('#origin').textContent(), await ask.locator('#top').textContent()], [t.other, t.base], 'question');
   await never(t, 'start', 100);
   await ask.locator('#yes').click().catch(closedWhileClicking);
-  await pillSays(t, 'recording');
+  await recording(t.browser, t.page);
   equal((await t.browser.stored('sites'))[`${t.other} in ${t.base}`], 'on', 'saved');
   equal(t.browser.log().find((e) => e.op === 'start').site, new URL(t.other).host, 'site name on the pill');
 });
@@ -914,6 +968,104 @@ test('a frame without an origin is left alone', async (t) => {
   await siteTookIt(t);
   noConfirmWindow(t);
 });
+
+group = 'Claude';
+for (const [kind, name] of Object.entries({ duet: 'Duet, "Press and hold to record"', chat: 'normal box, "Dictate"' })) {
+  const own = (t) => t.page.evaluate(() => window.own);
+  const untouched = async (t) => equal([await own(t), (await site(t.page)).events], [{ recordings: 0, calls: 0 }, []], 'what the site saw');
+  const landed = (t) => until(async () => await text(t.page) === 'Hello from Verenu.', 'the text');
+  test(`${name}: click, and click again`, async (t) => {
+    await go(t, `claude?${kind}`);
+    if (kind === 'duet') await t.shot(t.page, 'claude');
+    await dictate(t.browser, t.page);
+    await landed(t);
+    await untouched(t);
+  });
+  test(`${name}: hold`, async (t) => {
+    await go(t, `claude?${kind}`);
+    await approach(t.browser, t.page);
+    await t.page.mouse.down();
+    await recording(t.browser, t.page);
+    await sleep(500);
+    await t.page.mouse.up();
+    await landed(t);
+    await untouched(t);
+  });
+  test(`${name}: finish and cancel in Verenu's pill, the shortcut and Escape`, async (t) => {
+    await go(t, `claude?${kind}`);
+    for (const during of ['user_cancel', 'escape', 'user_stop']) {
+      t.browser.control({ during });
+      await t.page.mouse.click(...await point(t.page, 'box'));
+      await click(t);
+      await until(() => phase(t.browser, t.page), 'the start');
+      if (during === 'escape') await t.page.keyboard.press('Escape');
+      if (during !== 'user_stop') await until(async () => !await phase(t.browser, t.page), 'the end');
+      if (during !== 'user_stop') equal(await text(t.page), '', `text after ${during}`);
+    }
+    await landed(t);
+    t.browser.control();
+    await t.page.close(); // The harness finds a tab by its address.
+    await go(t, `claude?${kind}`);
+    await t.page.mouse.click(...await point(t.page, 'box'));
+    await sleep(200);
+    await t.page.keyboard.press(SHORTCUT);
+    await recording(t.browser, t.page);
+    await t.page.keyboard.press(SHORTCUT);
+    await landed(t);
+    await untouched(t);
+  });
+  test(`${name}: the call stays the site's, and we add no microphone`, async (t) => {
+    await go(t, `claude?${kind}`);
+    await t.page.mouse.click(...await point(t.page, 'box'));
+    await sleep(500);
+    assert(!await ownMic(t), 'our microphone is there as well');
+    const [x, y] = await point(t.page, 'call');
+    await t.page.mouse.move(x, y, { steps: 4 });
+    await sleep(200);
+    await t.page.mouse.click(x, y);
+    await t.page.mouse.down();
+    await sleep(600);
+    await t.page.mouse.up();
+    equal((await own(t)).calls, 2, 'calls');
+    await never(t, 'start');
+  });
+  test(`${name}: Verenu closed, the site gets the real press`, async (t) => {
+    t.browser.control({ running: false });
+    await go(t, `claude?${kind}`);
+    await click(t);
+    await pillSays(t, 'Verenu is closed');
+    equal((await site(t.page)).events, ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'], 'site events');
+    await never(t, 'start', 100);
+  });
+}
+
+group = 'Tabs that were already open';
+/** A tab as it was before the extension came: no script of ours in it. */
+async function oldTab(t, path) {
+  const sw = await t.browser.worker();
+  await sw.evaluate(() => chrome.scripting.unregisterContentScripts());
+  await go(t, path);
+  assert((await t.browser.inContentScript(t.page, () => !globalThis.verenu))[0].value, 'the page already had the script');
+  return sw;
+}
+for (const [name, happens] of Object.entries({
+  'installed or updated': () => chrome.runtime.onInstalled.dispatch({ reason: 'install' }),
+  'switched to All sites': () => chrome.permissions.onAdded.dispatch({ origins: ['https://*/*', 'http://*/*'] }),
+})) {
+  test(`${name}: the microphone works without a refresh`, async (t) => {
+    const sw = await oldTab(t, 'claude?duet');
+    const second = await open(t.browser, `${t.base}/claude?chat`);
+    await sw.evaluate(`(${happens})()`);
+    for (const page of [t.page, second]) {
+      await until(async () => (await t.browser.inContentScript(page, () => globalThis.verenu?.running))[0].value, 'the script');
+      await page.bringToFront();
+      await dictate(t.browser, page);
+      await until(async () => await text(page) === 'Hello from Verenu.', 'the text');
+      t.browser.clearLog();
+    }
+    equal(await t.page.evaluate(() => window.own.recordings), 0, 'recordings of the site');
+  });
+}
 
 group = 'Hostile pages';
 test('made-up clicks and keys do nothing', async (t) => {
@@ -998,13 +1150,6 @@ test('button without a face over another one', async (t) => {
   await press(t.page);
   await never(t, 'start');
 });
-test('page removes the pill: the recording is cancelled', async (t) => {
-  await go(t, 'field?textarea');
-  await click(t);
-  await recording(t.browser, t.page);
-  await t.page.evaluate(() => document.documentElement.querySelector(':scope > div').remove());
-  await until(() => t.browser.ops().includes('cancel'), 'the cancel');
-});
 test('button that became another one is not pressed for the user', async (t) => {
   await t.browser.store({ sites: {} });
   await go(t, 'field?textarea');
@@ -1015,7 +1160,7 @@ test('button that became another one is not pressed for the user', async (t) => 
   await sleep(500);
   equal((await site(t.page)).dictations, 0, 'site clicks');
 });
-test('page that stops our copy: the pill stays', async (t) => {
+test('page that stops our copy: the message stays', async (t) => {
   await go(t, 'field?textarea');
   await t.page.evaluate(() => window.addEventListener('copy', (e) => e.stopImmediatePropagation(), true));
   await click(t);
@@ -1151,4 +1296,26 @@ test('popup: this site, the list and disconnecting', async (t) => {
   await popup.locator('#disconnect').click();
   await popup.locator('#status').getByText('Not connected').waitFor();
   equal([await t.browser.stored('token'), t.browser.ops().includes('unpair')], [null, true], 'token and unpair');
+});
+test('popup: its corners take the color of the website behind them, short and tall', async (t) => {
+  // Ardia 0.2.51 on Wayland cannot show this in a test. It was looked at in the real window.
+  await go(t, 'field?textarea');
+  await t.page.evaluate(() => { document.documentElement.style.background = 'rgb(250, 249, 245)'; });
+  const popup = await t.browser.popup(t.page);
+  const got = () => popup.evaluate(() => ({ behind: document.documentElement.style.background, radius: getComputedStyle(document.body).borderRadius, height: document.body.offsetHeight }));
+  await until(async () => (await got()).radius === '12px', 'the round corners');
+  const short = await got();
+  equal(short.behind.match(/rgb\([^)]*\)/g), Array(4).fill('rgb(250, 249, 245)'), 'colors');
+  // The website is dark further down, where the popup ends once it is taller.
+  await t.page.evaluate((top) => {
+    document.body.append(Object.assign(document.createElement('div'), { style: `position: fixed; inset: ${top}px 0 0; background: rgb(1, 2, 3)` }));
+  }, short.height + 20);
+  await popup.locator('#shortcut').click();
+  await popup.evaluate(() => { document.body.style.paddingBottom = '120px'; });
+  await until(async () => (await got()).behind.split('rgb(1, 2, 3)').length === 3, 'the new colors');
+  await t.browser.store({ sites: { [t.base]: 'off' } });
+  await popup.reload();
+  await popup.locator('#status').getByText('Connected').waitFor();
+  await sleep(200);
+  equal([(await got()).behind, (await got()).radius], ['', '0px'], 'on a site that is off');
 });

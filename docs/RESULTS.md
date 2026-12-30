@@ -1,6 +1,6 @@
 # Test results
 
-Written by `npm run results`. 481 of 481 checks passed, in Chromium with a fake Verenu host.
+Written by `npm run results`. 510 of 510 checks passed, in Chromium with a fake Verenu host.
 
 ## Text boxes
 
@@ -86,6 +86,18 @@ replaces the box and with it the undo history.
 | `<a href="/podcasts"><svg/></a>` | no | pass |
 | `<button aria-label="Microsoft account">M</button>` | no | pass |
 | `<button aria-label="Search by voice"><svg/></button> (no text box)` | no | pass |
+| `<button aria-label="Press and hold to record"><svg/></button>` | yes | pass |
+| `<button aria-label="Press and hold to record" aria-pressed="false"><svg/></button>` | yes | pass |
+| `<button aria-label="Press and hold to record"><svg/></button> (no text box)` | no | pass |
+| `<div style="height:300px"></div><button aria-label="Press and hold to record"><svg/></button>` | no | pass |
+| `<button aria-label="Press and hold to record"><svg/></button><button aria-label="Turn off camera"></button><button aria-label="Leave call"></button>` | no | pass |
+| `<button aria-label="Hold to record a voice message"><svg/></button>` | no | pass |
+| `<button aria-label="Hold to talk"><svg/></button>` | no | pass |
+| `<button aria-label="Record"><svg/></button>` | no | pass |
+| `<button aria-label="Start recording">⏺</button>` | no | pass |
+| `<button aria-label="Record screen">⏺</button>` | no | pass |
+| `<button>Hold to record</button>` | no | pass |
+| `<button aria-label="Talk with Claude"><svg/></button>` | no | pass |
 | `<a data-tooltip="Clear Dictation Notepad" href="#" class="btn btn-clear"><span>Clear</span></a>` | no | pass |
 | `<a href="#" class="btn-mic btn"><span class="listen">Start</span></a>` | yes | pass |
 | `<span role="button" class="accept" style="cursor:pointer"><img title="Accept dictated text" alt="Accept text button" width="30" height="30"></span>` | no | pass |
@@ -129,7 +141,12 @@ replaces the box and with it the undo history.
 | a double click starts once and does not stop | pass |
 | Escape cancels and the page does not see it | pass |
 | Escape cancels while the caret is in an editor iframe | pass |
-| Stop and Cancel in the pill | pass |
+| no bar of ours: the page has nothing of us to see or hide | pass |
+| held: records until it is let go | pass |
+| held and let go before Verenu answered | pass |
+| a slow click is still a click | pass |
+| a held press while recording stops once | pass |
+| held with a finger | pass |
 | navigating away cancels | pass |
 | closing the tab cancels | pass |
 | stopped from Verenu, the text still lands | pass |
@@ -138,7 +155,7 @@ replaces the box and with it the undo history.
 | Verenu quits while recording | pass |
 | access revoked while recording | pass |
 | nothing heard | pass |
-| slow result shows that Verenu is writing | pass |
+| slow result: we wait, and show nothing | pass |
 | after an update, open pages work again, and only once | pass |
 
 ## Text box
@@ -223,6 +240,28 @@ replaces the box and with it the undo history.
 | a frame from another origin does not inherit the page's permission | pass |
 | a frame without an origin is left alone | pass |
 
+## Claude
+
+| Case | Result |
+|---|---|
+| Duet, "Press and hold to record": click, and click again | pass |
+| Duet, "Press and hold to record": hold | pass |
+| Duet, "Press and hold to record": finish and cancel in Verenu's pill, the shortcut and Escape | pass |
+| Duet, "Press and hold to record": the call stays the site's, and we add no microphone | pass |
+| Duet, "Press and hold to record": Verenu closed, the site gets the real press | pass |
+| normal box, "Dictate": click, and click again | pass |
+| normal box, "Dictate": hold | pass |
+| normal box, "Dictate": finish and cancel in Verenu's pill, the shortcut and Escape | pass |
+| normal box, "Dictate": the call stays the site's, and we add no microphone | pass |
+| normal box, "Dictate": Verenu closed, the site gets the real press | pass |
+
+## Tabs that were already open
+
+| Case | Result |
+|---|---|
+| installed or updated: the microphone works without a refresh | pass |
+| switched to All sites: the microphone works without a refresh | pass |
+
 ## Hostile pages
 
 | Case | Result |
@@ -241,9 +280,8 @@ replaces the box and with it the undo history.
 | focus moved to the button while the user types | pass |
 | button that jumps under a finger | pass |
 | button without a face over another one | pass |
-| page removes the pill: the recording is cancelled | pass |
 | button that became another one is not pressed for the user | pass |
-| page that stops our copy: the pill stays | pass |
+| page that stops our copy: the message stays | pass |
 | document.open() while recording: cancelled | pass |
 | made-up shortcut and clicks on our microphone do nothing | pass |
 | our microphone made see-through | pass |
@@ -260,6 +298,7 @@ replaces the box and with it the undo history.
 | connect, Verenu not running | pass |
 | popup: a site is on only after Chrome granted it | pass |
 | popup: this site, the list and disconnecting | pass |
+| popup: its corners take the color of the website behind them, short and tall | pass |
 
 ## Public sites
 

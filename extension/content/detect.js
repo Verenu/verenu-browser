@@ -15,6 +15,8 @@
   const DICTATE = list(rules.DICTATE);
   const MICROPHONE = list(rules.MICROPHONE);
   const NEVER = list(rules.NEVER);
+  const HOLD = new Set(rules.HOLD.map(words));
+  const NOT_HOLD_IDS = rules.NEVER_IDS.filter((id) => id !== ' record');
   const CALL_CONTROLS = list(rules.CALL_CONTROLS);
   const ICON_PATHS = new Set(rules.ICON_PATHS.map(pathStart));
   const has = (/** @type {string} */ s, /** @type {string[]} */ phrases) => phrases.some((p) => s.includes(p));
@@ -26,6 +28,7 @@
     const id = idWords(ids);
     const starts = (/** @type {string} */ s) => rules.START.includes(s.trim());
     if (starts(name) && (icon || has(id, rules.MIC_IDS))) name = '';
+    if (HOLD.has(name)) return seen.length <= 4 && !inCall && !has(id, NOT_HOLD_IDS);
     if (has(name, NEVER) || (has(seen, NEVER) && !starts(seen))) return false;
     // A question or a sentence about dictation is not a button for it.
     if (seen.length > 42 || /[?？]\s*$/.test(text)) return false;
@@ -153,6 +156,8 @@
     return judge(facts) && (judge({ ...facts, inCall: true }) || !isInCall(el));
   }
 
+  /** Its name only says that it records while it is held. @param {Element} el */
+  const isHold = (el) => HOLD.has(words(labelOf(el)));
   /** Only a microphone says that this is for dictation, no word or id. @param {Element} el */
   function isVague(el) {
     const { button } = siteRule();
@@ -256,5 +261,5 @@
     return [...found];
   }
 
-  globalThis.verenu.detect = { judge, buttonFrom, buttonsNear, deepestAt, isOnTop, isVague, isVisible, opacityOf, parent, shadowOf, siteRule };
+  globalThis.verenu.detect = { judge, buttonFrom, buttonsNear, deepestAt, isHold, isOnTop, isVague, isVisible, opacityOf, parent, shadowOf, siteRule };
 })();

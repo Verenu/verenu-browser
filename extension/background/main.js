@@ -76,6 +76,12 @@ const refresh = async () => {
   await sites.injectOpenTabs();
 };
 chrome.runtime.onInstalled.addListener(refresh);
+// Turned off and on again, no event says so. The session storage is new then.
+chrome.storage.session.get('started').then(async ({ started }) => {
+  if (started) return;
+  await chrome.storage.session.set({ started: true });
+  await refresh();
+});
 chrome.permissions.onAdded.addListener(refresh);
 chrome.permissions.onRemoved.addListener(async () => {
   await sites.syncScripts();

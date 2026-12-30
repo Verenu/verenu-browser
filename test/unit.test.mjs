@@ -43,6 +43,10 @@ const OURS = [
   ['a toggle named for both ends', { label: 'Start / stop', ids: 'mic' }],
   ['"Start" with a microphone class', { label: 'Start', text: 'Start', ids: 'btn-mic btn' }],
   ['Jodit', { label: 'Speech Recognize' }],
+  ['held to record', { label: 'Press and hold to record' }],
+  ['the same as a switch', { label: 'Press and hold to record', toggle: true, ids: 'record-button' }],
+  ['the same in Chinese', { label: '按住以录音' }],
+  ['the same in Korean', { label: '길게 눌러 녹음' }],
 ];
 /** @type {Array<[string, any]>} */
 const NOT_OURS = [
@@ -81,6 +85,13 @@ const NOT_OURS = [
   ['many words and a microphone', { label: 'This guest hears your mic' }],
   ['copy an icon', { label: 'Copy URL for microphone icon' }],
   ['question', { label: 'Can I use voice to text?', text: 'Can I use voice to text?' }],
+  ['Claude, voice call', { label: 'Talk with Claude', icon }],
+  ['Claude, voice call by its icon name', { label: 'Use voice mode', ids: 'waveform' }],
+  ...['Record', 'Record screen', 'Start recording', 'Record audio', 'Hold to record a voice message', 'Press and hold to record video', 'Hold to record your screen',
+    'Hold to talk', 'Push to talk', 'Voice memo', 'Record macro', 'Hold to record audio clip', 'Press and hold to record, release to send'].map((label) => /** @type {[string, any]} */ ([label, { label, icon }])),
+  ['hold to record, with a word to read', { label: 'Hold to record', text: 'Record' }],
+  ['hold to record in a call', { label: 'Hold to record', inCall: true }],
+  ['hold to record, a voice message by its id', { label: 'Hold to record', ids: 'voice-message-button' }],
   ['speech bubble', { label: '', ids: 'mw-ui-icon-speechBubbles' }],
 ];
 test('dictation buttons are recognized', () => {

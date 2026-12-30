@@ -24,13 +24,14 @@ interface RememberedBox { range: Range | null; current(): HTMLElement | null }
 
 declare var verenu: {
   running?: boolean;
-  rules: Record<'DICTATE' | 'MICROPHONE' | 'START' | 'NEVER' | 'CALL_CONTROLS' | 'DICTATE_IDS' | 'MIC_IDS' | 'NEVER_IDS' | 'ICON_TEXT' | 'ICON_PATHS', string[]>
+  rules: Record<'DICTATE' | 'MICROPHONE' | 'START' | 'HOLD' | 'NEVER' | 'CALL_CONTROLS' | 'DICTATE_IDS' | 'MIC_IDS' | 'NEVER_IDS' | 'ICON_TEXT' | 'ICON_PATHS', string[]>
     & { SITES: Record<string, SiteRule> };
   detect: {
     judge(facts: Facts): boolean;
     buttonFrom(start: Element | null): Element | null;
     buttonsNear(box: Element): Element[];
     deepestAt(el: Element | null, x: number, y: number): Element | null;
+    isHold(button: Element): boolean;
     isOnTop(button: Element, x: number, y: number, touch: boolean): boolean;
     isVague(button: Element): boolean;
     isVisible(button: Element): boolean;
@@ -63,7 +64,7 @@ declare var verenu: {
     pieces(text: string): string[];
   };
   indicator: {
-    show(options: { anchor: () => DOMRect; state: string; text: string; actions?: Array<[string, () => void]>; gone?: () => void }): void;
+    show(options: { anchor: () => DOMRect; text: string; actions?: Array<[string, () => void]> }): void;
     hide(): void;
     attach(css: string): { host: HTMLElement; root: ShadowRoot };
     owns(el: Element): boolean;
@@ -88,4 +89,5 @@ declare var verenu: {
   /** For scripts of this extension in frames of the same origin. */
   toggle(): void;
   wake(): void;
+  /** '' when nothing runs */ phase(): string;
 };

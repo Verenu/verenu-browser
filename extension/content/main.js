@@ -22,6 +22,8 @@
    * @property {ReturnType<typeof boxes.remember>} box
    * @property {() => DOMRect} anchor
    * @property {chrome.runtime.Port} port
+   * @property {number} watch
+   * @property {boolean} [asking] the user is answering a question of ours
    */
   /** @type {Dictation | null} */
   let dictation = null;
@@ -110,6 +112,8 @@
       if (inner !== innermost && inner?.getRootNode() !== document) hovering(e);
       innermost = inner;
     }
+    // Let go where we could not see it, such as over another window.
+    if (e.type === 'pointermove' && !e.buttons && press?.held) letGo();
     pointer = { x: e.clientX, y: e.clientY };
     touched = e.pointerType === 'touch';
   });
@@ -162,9 +166,38 @@
    * One press, from pointerdown or keydown to click. What we decide at its
    * first event holds to the end, so the site sees all of it or none.
    * `problem`: the button stays the site's because of this, and the user is told.
-   * @type {{button: Element | null, rect: DOMRect | null, taken: boolean, at: number, problem?: string} | null}
+   * `held`: what it started, if it was held for a moment and is not over yet.
+   * @type {{button: Element | null, rect: DOMRect | null, taken: boolean, at: number, problem?: string, since?: number, held?: Dictation | null, acted?: boolean, down?: boolean} | null}
    */
   let press = null;
+  let holdTimer = 0;
+  /** Held this long, a press starts at once and not when it is let go. */
+  const HOLD_MS = 250;
+  /** Held this long, letting go stops. Anything shorter is a click. */
+  const TALK_MS = 500;
+  function hold() {
+    clearTimeout(holdTimer);
+    const mine = press;
+    if (!mine?.taken || !mine.button) return;
+    mine.since = performance.now();
+    mine.down = true;
+    holdTimer = setTimeout(() => {
+      if (press !== mine || !mine.button || !alive()) return;
+      const running = dictation;
+      mine.acted = true;
+      activate(mine.button);
+      if (!running) mine.held = dictation;
+    }, HOLD_MS);
+  }
+  /** The end of a press. @returns {boolean} whether holding it already did what it was for */
+  function letGo() {
+    clearTimeout(holdTimer);
+    const { held, since = 0, acted = false } = press ?? {};
+    if (press) Object.assign(press, { held: null, down: false });
+    // Not after a question: the user had to let go to answer it.
+    if (held && held === dictation && !held.asking && performance.now() - since >= TALK_MS) stop(true);
+    return acted;
+  }
 
   /** @param {Event} event */
   function begin(event) {
@@ -202,18 +235,22 @@
   function swallow(event) {
     event.stopImmediatePropagation();
     // Not on pointerdown and touchstart: that would also stop the click.
-    if (/^(mouse|click|dblclick|key)/.test(event.type)) event.preventDefault();
+    if (/^(mouse|click|dblclick|contextmenu|key)/.test(event.type)) event.preventDefault();
   }
 
   on(['pointerdown'], (e) => {
+    letGo();
     if (e.isPrimary && e.button === 0) begin(e);
     else press = null;
-    if (press?.taken) swallow(e);
+    if (!press?.taken) return;
+    swallow(e);
+    hold();
   });
   on(['pointerup'], (e) => {
     if (press) press.at = performance.now();
     if (!press?.taken || !press.button || !press.rect) return;
     swallow(e);
+    if (letGo()) return;
     // Act here and not on click: pages that rebuild all the time replace the
     // button mid-press, and then there is no click.
     const { left, right, top, bottom } = press.rect;
@@ -222,7 +259,12 @@
   on(['mousedown', 'mouseup', 'touchstart', 'touchend', 'dblclick'], (e) => {
     if (press?.taken) swallow(e);
   });
+  // A finger that holds the button asks for a menu. Any other menu is not part of the press.
+  on(['contextmenu'], (e) => {
+    if (press?.taken && press.down) swallow(e);
+  });
   on(['pointercancel'], () => {
+    letGo();
     press = null;
   });
   on(['click'], (e) => {
@@ -337,7 +379,10 @@
       framesWithEscape.add(frame);
       on(['keydown'], cancelOnEscape, frame);
     }
-    const mine = (dictation = { phase: 'starting', button, box: boxes.remember(box, button), anchor, port });
+    // A page that writes itself anew (`document.open`) takes our listeners away, and with them the click and Escape that end it.
+    const root = document.documentElement;
+    const watch = setInterval(() => document.documentElement === root || end(), 200);
+    const mine = /** @type {Dictation} */ (dictation = { phase: 'starting', button, box: boxes.remember(box, button), anchor, port, watch });
 
     /** @param {string} code */
     const fail = (code) => {
@@ -351,8 +396,11 @@
     port.onMessage.addListener((/** @type {any} */ message) => {
       if (dictation !== mine) return;
       if (message.state === 'done') message.text.trim() ? finish(mine, message.text) : fail('no_speech');
-      else if (message.state === 'asking') indicator.show({ anchor, state: 'starting', text: 'Answer in the Verenu window' });
-      else if (message.state === 'recording' || message.state === 'processing') setPhase(mine, message.state);
+      else if (message.state === 'asking') mine.asking = true;
+      else if (message.state === 'recording' || message.state === 'processing') {
+        // Let go before Verenu answered: it is about to stop.
+        if (mine.phase !== 'processing') setPhase(mine, message.state);
+      }
       else fail(message.code);
     });
     port.onDisconnect.addListener(() => {
@@ -361,25 +409,22 @@
     });
   }
 
-  /** @param {Dictation} d @param {'recording' | 'processing'} phase */
+  /** Verenu's own pill shows this to the user, with a way to stop and to cancel. The page cannot hide it. @param {Dictation} d @param {'recording' | 'processing'} phase */
   function setPhase(d, phase) {
     d.phase = phase;
     mic.setPhase(phase === 'recording' ? 'recording' : 'busy');
-    const recording = phase === 'recording';
-    indicator.show({
-      anchor: d.anchor, state: phase, text: recording ? 'Verenu is recording' : 'Verenu is writing', gone: end,
-      actions: recording ? [['Stop', stop], ['Cancel', end]] : [['Cancel', end]],
-    });
   }
 
-  function stop() {
-    if (dictation?.phase !== 'recording') return;
+  /** @param {boolean} [early] also before Verenu answered. Without it, that is the second half of a double click. */
+  function stop(early = false) {
+    if (!dictation || !(dictation.phase === 'recording' || (early && dictation.phase === 'starting'))) return;
     setPhase(dictation, 'processing');
     dictation.port.postMessage({ type: 'stop' });
   }
 
   /** Closing the port cancels whatever is still running. */
   function end() {
+    clearInterval(dictation?.watch);
     dictation?.port.disconnect();
     dictation = null;
     indicator.hide();
@@ -398,7 +443,7 @@
     } catch {}
     if (complete) return;
     indicator.show({
-      anchor: d.anchor, state: 'message', text: 'Not all of the text reached the box.',
+      anchor: d.anchor, text: 'Not all of the text reached the box.',
       actions: [['Copy text', () => {
         if (copy(text)) indicator.hide();
       }], ['Close', indicator.hide]],
@@ -424,7 +469,7 @@
   /** @param {string} code @param {() => DOMRect} anchor */
   function say(code, anchor) {
     clearTimeout(messageTimer);
-    indicator.show({ anchor, state: 'message', text: MESSAGES[code], actions: [['Close', indicator.hide]] });
+    indicator.show({ anchor, text: MESSAGES[code], actions: [['Close', indicator.hide]] });
     messageTimer = setTimeout(() => dictation || indicator.hide(), 6000);
   }
 
@@ -446,6 +491,7 @@
   // --- The keyboard command and the popup's button ---
 
   V.toggle = () => (dictation ? stop() : start(null));
+  V.phase = () => dictation?.phase ?? '';
   V.wake = () => {
     load();
     mic.update();

@@ -86,9 +86,10 @@ export async function inject(tabId) {
   await chrome.scripting.executeScript({ target: { tabId, allFrames: true }, files: SCRIPTS, injectImmediately: true }).catch(() => {});
 }
 
-/** After a permission change or an update, open tabs have no working script. */
+/** After an install, an update or a permission change, open tabs have no working script. A tab that sleeps gets it when it loads, and would keep the others waiting. */
 export async function injectOpenTabs() {
   const url = await granted();
   if (!url.length) return;
-  for (const tab of await chrome.tabs.query({ url })) if (tab.id) await inject(tab.id);
+  const tabs = await chrome.tabs.query({ url, discarded: false });
+  await Promise.all(tabs.map((tab) => tab.id && inject(tab.id)));
 }

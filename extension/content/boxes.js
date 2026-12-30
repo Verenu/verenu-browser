@@ -1,7 +1,7 @@
 // Finds the text box that belongs to a dictation button, and remembers the
 // caret in it.
 (() => {
-  const { isVague, parent, shadowOf, siteRule } = globalThis.verenu.detect;
+  const { isHold, isVague, parent, shadowOf, siteRule } = globalThis.verenu.detect;
   const { isToolbarField } = globalThis.verenu.fields;
 
   const TEXT_INPUTS = ['text', 'search', 'url', 'tel', 'email', 'number'];
@@ -174,6 +174,7 @@
 
     const at = rectOf(button);
     const distance = (/** @type {Element} */ box) => gap(at, rectOf(frameOf(box)));
+    if (isHold(button) && candidates.every((b) => distance(b) >= NEAR)) return null;
     if (closest > SHARED_LEVELS && candidates.every((b) => distance(b) >= NEAR) && isVague(button)) return null;
     if (lastFocused && isUsable(lastFocused)) {
       if (candidates.includes(lastFocused)) return lastFocused;

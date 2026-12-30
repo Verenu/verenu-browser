@@ -1,5 +1,5 @@
 {
- "passed": 481,
+ "passed": 510,
  "failed": 0,
  "patterns": [
   {
@@ -670,6 +670,66 @@
    "ok": true
   },
   {
+   "name": "<button aria-label=\"Press and hold to record\"><svg/></button>",
+   "expected": true,
+   "ok": true
+  },
+  {
+   "name": "<button aria-label=\"Press and hold to record\" aria-pressed=\"false\"><svg/></button>",
+   "expected": true,
+   "ok": true
+  },
+  {
+   "name": "<button aria-label=\"Press and hold to record\"><svg/></button> (no text box)",
+   "expected": false,
+   "ok": true
+  },
+  {
+   "name": "<div style=\"height:300px\"></div><button aria-label=\"Press and hold to record\"><svg/></button>",
+   "expected": false,
+   "ok": true
+  },
+  {
+   "name": "<button aria-label=\"Press and hold to record\"><svg/></button><button aria-label=\"Turn off camera\"></button><button aria-label=\"Leave call\"></button>",
+   "expected": false,
+   "ok": true
+  },
+  {
+   "name": "<button aria-label=\"Hold to record a voice message\"><svg/></button>",
+   "expected": false,
+   "ok": true
+  },
+  {
+   "name": "<button aria-label=\"Hold to talk\"><svg/></button>",
+   "expected": false,
+   "ok": true
+  },
+  {
+   "name": "<button aria-label=\"Record\"><svg/></button>",
+   "expected": false,
+   "ok": true
+  },
+  {
+   "name": "<button aria-label=\"Start recording\">⏺</button>",
+   "expected": false,
+   "ok": true
+  },
+  {
+   "name": "<button aria-label=\"Record screen\">⏺</button>",
+   "expected": false,
+   "ok": true
+  },
+  {
+   "name": "<button>Hold to record</button>",
+   "expected": false,
+   "ok": true
+  },
+  {
+   "name": "<button aria-label=\"Talk with Claude\"><svg/></button>",
+   "expected": false,
+   "ok": true
+  },
+  {
    "name": "<a data-tooltip=\"Clear Dictation Notepad\" href=\"#\" class=\"btn btn-clear\"><span>Clear</span></a>",
    "expected": false,
    "ok": true
@@ -849,7 +909,37 @@
   },
   {
    "group": "Recording",
-   "name": "Stop and Cancel in the pill",
+   "name": "no bar of ours: the page has nothing of us to see or hide",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Recording",
+   "name": "held: records until it is let go",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Recording",
+   "name": "held and let go before Verenu answered",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Recording",
+   "name": "a slow click is still a click",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Recording",
+   "name": "a held press while recording stops once",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Recording",
+   "name": "held with a finger",
    "ok": true,
    "error": ""
   },
@@ -903,7 +993,7 @@
   },
   {
    "group": "Recording",
-   "name": "slow result shows that Verenu is writing",
+   "name": "slow result: we wait, and show nothing",
    "ok": true,
    "error": ""
   },
@@ -1256,6 +1346,78 @@
    "error": ""
   },
   {
+   "group": "Claude",
+   "name": "Duet, \"Press and hold to record\": click, and click again",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Claude",
+   "name": "Duet, \"Press and hold to record\": hold",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Claude",
+   "name": "Duet, \"Press and hold to record\": finish and cancel in Verenu's pill, the shortcut and Escape",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Claude",
+   "name": "Duet, \"Press and hold to record\": the call stays the site's, and we add no microphone",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Claude",
+   "name": "Duet, \"Press and hold to record\": Verenu closed, the site gets the real press",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Claude",
+   "name": "normal box, \"Dictate\": click, and click again",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Claude",
+   "name": "normal box, \"Dictate\": hold",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Claude",
+   "name": "normal box, \"Dictate\": finish and cancel in Verenu's pill, the shortcut and Escape",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Claude",
+   "name": "normal box, \"Dictate\": the call stays the site's, and we add no microphone",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Claude",
+   "name": "normal box, \"Dictate\": Verenu closed, the site gets the real press",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Tabs that were already open",
+   "name": "installed or updated: the microphone works without a refresh",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Tabs that were already open",
+   "name": "switched to All sites: the microphone works without a refresh",
+   "ok": true,
+   "error": ""
+  },
+  {
    "group": "Hostile pages",
    "name": "made-up clicks and keys do nothing",
    "ok": true,
@@ -1341,19 +1503,13 @@
   },
   {
    "group": "Hostile pages",
-   "name": "page removes the pill: the recording is cancelled",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "group": "Hostile pages",
    "name": "button that became another one is not pressed for the user",
    "ok": true,
    "error": ""
   },
   {
    "group": "Hostile pages",
-   "name": "page that stops our copy: the pill stays",
+   "name": "page that stops our copy: the message stays",
    "ok": true,
    "error": ""
   },
@@ -1420,6 +1576,12 @@
   {
    "group": "Our own windows",
    "name": "popup: this site, the list and disconnecting",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Our own windows",
+   "name": "popup: its corners take the color of the website behind them, short and tall",
    "ok": true,
    "error": ""
   },
