@@ -1,5 +1,5 @@
 {
- "passed": 445,
+ "passed": 481,
  "failed": 0,
  "patterns": [
   {
@@ -753,31 +753,37 @@
  "scenarios": [
   {
    "group": "Site keeps its own dictation",
-   "name": "Verenu not running",
+   "name": "Verenu not running: says so",
    "ok": true,
    "error": ""
   },
   {
    "group": "Site keeps its own dictation",
-   "name": "Verenu busy",
+   "name": "Verenu busy: says so",
    "ok": true,
    "error": ""
   },
   {
    "group": "Site keeps its own dictation",
-   "name": "Verenu not set up",
+   "name": "Verenu not set up: says so",
    "ok": true,
    "error": ""
   },
   {
    "group": "Site keeps its own dictation",
-   "name": "token revoked in Verenu",
+   "name": "token revoked in Verenu: says so",
    "ok": true,
    "error": ""
   },
   {
    "group": "Site keeps its own dictation",
-   "name": "never connected",
+   "name": "Verenu not running, with the keyboard",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Site keeps its own dictation",
+   "name": "never connected: says so",
    "ok": true,
    "error": ""
   },
@@ -1028,6 +1034,192 @@
    "error": ""
   },
   {
+   "group": "Text box",
+   "name": "right box: the search field next to its own button",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Microphone in the text box",
+   "name": "appears on focus, dictates, stops, and goes on blur",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Microphone in the text box",
+   "name": "dark page",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Microphone in the text box",
+   "name": "only on fields for running text",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Microphone in the text box",
+   "name": "beside a crowded box: clear of text and buttons",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Microphone in the text box",
+   "name": "no free place: stays away",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Microphone in the text box",
+   "name": "in the padding of a search field",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Microphone in the text box",
+   "name": "full-page editor: gives way to the text, for good",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Microphone in the text box",
+   "name": "follows scrolling and resizing",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Microphone in the text box",
+   "name": "does not flicker while typing",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Microphone in the text box",
+   "name": "stays away where the site has a button, also after the site hides it",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Microphone in the text box",
+   "name": "goes when the site shows its button later",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Microphone in the text box",
+   "name": "editor in an iframe",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Microphone in the text box",
+   "name": "Verenu closed: says so, and the microphone stays",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Microphone in the text box",
+   "name": "off for this site and for everywhere, at once",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Microphone in the text box",
+   "name": "no message to Verenu until it is pressed",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Shortcut",
+   "name": "starts and stops, and the page sees none of it",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Shortcut",
+   "name": "Escape cancels",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Shortcut",
+   "name": "held down, it starts once",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Shortcut",
+   "name": "in an editor iframe",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Shortcut",
+   "name": "keys without a code, as input methods send them, reach the page",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Shortcut",
+   "name": "without a text box",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Shortcut",
+   "name": "on a site that is off, the page gets the keys",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Shortcut",
+   "name": "changed in the popup, and turned off",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "All sites",
+   "name": "never asks, on a new site or in a frame of another one",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "All sites",
+   "name": "a site that is off stays off, also as a frame",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "All sites",
+   "name": "a frame without an origin is still left alone",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "All sites",
+   "name": "without the browser's permission the choice does not count",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "All sites",
+   "name": "permission taken back: open pages stop at once",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "All sites",
+   "name": "popup: choose it, turn one site off, and go back",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "All sites",
+   "name": "popup: the browser's question comes from our own window, and only a yes counts",
+   "ok": true,
+   "error": ""
+  },
+  {
    "group": "Permission",
    "name": "first use asks in our own window, then remembers",
    "ok": true,
@@ -1168,6 +1360,30 @@
   {
    "group": "Hostile pages",
    "name": "document.open() while recording: cancelled",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Hostile pages",
+   "name": "made-up shortcut and clicks on our microphone do nothing",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Hostile pages",
+   "name": "our microphone made see-through",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Hostile pages",
+   "name": "our microphone moved under the pointer",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "group": "Hostile pages",
+   "name": "the page cannot look into our microphone",
    "ok": true,
    "error": ""
   },

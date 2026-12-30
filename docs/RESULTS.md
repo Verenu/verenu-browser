@@ -1,6 +1,6 @@
 # Test results
 
-Written by `npm run results`. 445 of 445 checks passed, in Chromium with a fake Verenu host.
+Written by `npm run results`. 481 of 481 checks passed, in Chromium with a fake Verenu host.
 
 ## Text boxes
 
@@ -107,11 +107,12 @@ replaces the box and with it the undo history.
 
 | Case | Result |
 |---|---|
-| Verenu not running | pass |
-| Verenu busy | pass |
-| Verenu not set up | pass |
-| token revoked in Verenu | pass |
-| never connected | pass |
+| Verenu not running: says so | pass |
+| Verenu busy: says so | pass |
+| Verenu not set up: says so | pass |
+| token revoked in Verenu: says so | pass |
+| Verenu not running, with the keyboard | pass |
+| never connected: says so | pass |
 | native host not installed | pass |
 | Verenu quits after hover, click is replayed | pass |
 | Verenu becomes busy after hover, click is replayed | pass |
@@ -164,6 +165,52 @@ replaces the box and with it the undo history.
 | box in a faded out panel | pass |
 | drawer that closes while recording: offers Copy | pass |
 | button in a dialog over a link | pass |
+| right box: the search field next to its own button | pass |
+
+## Microphone in the text box
+
+| Case | Result |
+|---|---|
+| appears on focus, dictates, stops, and goes on blur | pass |
+| dark page | pass |
+| only on fields for running text | pass |
+| beside a crowded box: clear of text and buttons | pass |
+| no free place: stays away | pass |
+| in the padding of a search field | pass |
+| full-page editor: gives way to the text, for good | pass |
+| follows scrolling and resizing | pass |
+| does not flicker while typing | pass |
+| stays away where the site has a button, also after the site hides it | pass |
+| goes when the site shows its button later | pass |
+| editor in an iframe | pass |
+| Verenu closed: says so, and the microphone stays | pass |
+| off for this site and for everywhere, at once | pass |
+| no message to Verenu until it is pressed | pass |
+
+## Shortcut
+
+| Case | Result |
+|---|---|
+| starts and stops, and the page sees none of it | pass |
+| Escape cancels | pass |
+| held down, it starts once | pass |
+| in an editor iframe | pass |
+| keys without a code, as input methods send them, reach the page | pass |
+| without a text box | pass |
+| on a site that is off, the page gets the keys | pass |
+| changed in the popup, and turned off | pass |
+
+## All sites
+
+| Case | Result |
+|---|---|
+| never asks, on a new site or in a frame of another one | pass |
+| a site that is off stays off, also as a frame | pass |
+| a frame without an origin is still left alone | pass |
+| without the browser's permission the choice does not count | pass |
+| permission taken back: open pages stop at once | pass |
+| popup: choose it, turn one site off, and go back | pass |
+| popup: the browser's question comes from our own window, and only a yes counts | pass |
 
 ## Permission
 
@@ -198,6 +245,10 @@ replaces the box and with it the undo history.
 | button that became another one is not pressed for the user | pass |
 | page that stops our copy: the pill stays | pass |
 | document.open() while recording: cancelled | pass |
+| made-up shortcut and clicks on our microphone do nothing | pass |
+| our microphone made see-through | pass |
+| our microphone moved under the pointer | pass |
+| the page cannot look into our microphone | pass |
 
 ## Our own windows
 
