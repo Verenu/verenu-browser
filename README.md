@@ -27,7 +27,7 @@ site made it do.
    opens. Choose **Continue**, then **Allow** in the browser's own question.
 
 If Verenu does not list Ardia yet, step 4 still works when Verenu also finds Google Chrome: Ardia reads the
-file that Verenu writes for Chrome. Restart Ardia after that.
+file that Verenu writes for Chrome. You do not need to restart Ardia.
 
 In Chrome, Chromium, Brave, Edge and Vivaldi the steps are the same. There the icon is in the toolbar.
 
