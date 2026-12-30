@@ -52,23 +52,54 @@ const closedWhileClicking = (error) => {
 };
 const noConfirmWindow = (t) => assert(!t.browser.context.pages().some((p) => p.url().endsWith('/confirm.html')), 'the confirm window opened');
 
+/** Chooses something in the popup that the browser did not allow yet. The test copy has every permission, so the popup is told otherwise. */
+async function allowWindow(t, choice) {
+  const popup = await t.browser.popup(t.page);
+  await popup.locator('#shortcut').getByText('Ctrl').waitFor();
+  await popup.evaluate(() => { chrome.permissions.contains = async () => false; });
+  await popup.locator(choice).click().catch(closedWhileClicking);
+  const allow = await until(() => t.browser.context.pages().find((p) => p.url().includes('/allow.html')), 'our window');
+  await allow.locator('h1').getByText('?').waitFor();
+  await until(() => popup.isClosed(), 'the popup to close');
+  return allow;
+}
+
 group = 'Site keeps its own dictation';
-for (const [name, control] of Object.entries({
-  'Verenu not running': { running: false }, 'Verenu busy': { busy: true }, 'Verenu not set up': { ready: false }, 'token revoked in Verenu': { known: false },
+for (const [name, [control, says]] of Object.entries({
+  'Verenu not running': [{ running: false }, 'Verenu is closed'], 'Verenu busy': [{ busy: true }, 'already recording'],
+  'Verenu not set up': [{ ready: false }, 'not ready'], 'token revoked in Verenu': [{ known: false }, 'not connected'],
 })) {
-  test(name, async (t) => {
+  test(`${name}: says so`, async (t) => {
     t.browser.control(control);
     await go(t, 'field?textarea');
     await click(t);
     await siteTookIt(t);
+    // The real click, not a copy of it.
+    equal((await site(t.page)).events, ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'], 'site events');
+    await pillSays(t, says);
+    if (name === 'Verenu not running') await t.shot(t.page, 'closed');
     await never(t, 'start', 100);
   });
 }
-test('never connected', async (t) => {
+test('Verenu not running, with the keyboard', async (t) => {
+  t.browser.control({ running: false });
+  await go(t, 'field?textarea');
+  await t.page.mouse.click(...await point(t.page, 'box'));
+  await t.page.keyboard.press('Tab');
+  await until(() => t.browser.ops().includes('ready'), 'ready');
+  await sleep(80);
+  await t.page.keyboard.press('Enter');
+  await siteTookIt(t);
+  await pillSays(t, 'Verenu is closed');
+});
+test('never connected: says so', async (t) => {
   await t.browser.store({ token: null, paired: false });
   await go(t, 'field?textarea');
+  await t.page.mouse.move(...await point(t.page, 'mic'), { steps: 3 });
+  await sleep(300);
   await press(t.page);
   await siteTookIt(t);
+  await pillSays(t, 'not connected');
   equal(t.browser.ops(), [], 'requests');
 });
 /** Takes the host away from Chrome. An open connection would outlive that, so it ends too. */
@@ -91,9 +122,10 @@ test('native host not installed', async (t) => {
     renameSync(`${t.browser.hostManifest}.off`, t.browser.hostManifest);
   }
 });
-for (const [name, control] of Object.entries({
-  'Verenu quits after hover, click is replayed': { running: false }, 'Verenu becomes busy after hover, click is replayed': { startError: 'busy' },
-  'start takes too long, click is replayed': { startDelay: 7000 },
+for (const [name, [control, says]] of Object.entries({
+  'Verenu quits after hover, click is replayed': [{ running: false }, 'Verenu is closed'],
+  'Verenu becomes busy after hover, click is replayed': [{ startError: 'busy' }, 'already recording'],
+  'start takes too long, click is replayed': [{ startDelay: 7000 }, 'did not answer'],
 })) {
   test(name, async (t) => {
     await go(t, 'field?textarea');
@@ -101,7 +133,7 @@ for (const [name, control] of Object.entries({
     t.browser.control(control);
     await press(t.page);
     await siteTookIt(t);
-    equal(await pill(t.browser, t.page), null, 'pill');
+    await pillSays(t, says);
   });
 }
 test('site turned off', async (t) => {
@@ -111,6 +143,7 @@ test('site turned off', async (t) => {
   await press(t.page);
   await siteTookIt(t);
   equal(t.browser.ops(), [], 'requests');
+  equal(await pill(t.browser, t.page), null, 'pill');
 });
 test('extension gone, its old script still in the page', async (t) => {
   await go(t, 'field?textarea');
@@ -398,6 +431,404 @@ test('button in a dialog over a link', async (t) => {
   await until(async () => await text(t.page) === 'Hello from Verenu.|', 'the text');
 });
 
+test('right box: the search field next to its own button', async (t) => {
+  await go(t, 'mic?search');
+  await t.page.mouse.click(...await point(t.page, 'box'));
+  await dictate(t.browser, t.page);
+  await until(async () => await text(t.page) === '|Hello from Verenu.', 'the text in the search field');
+});
+
+/** Our own microphone in the text box, or null. */
+async function ownMic(t) {
+  const frames = await t.browser.inContentScript(t.page, () => {
+    for (const el of document.querySelectorAll('div')) {
+      const button = chrome.dom.openOrClosedShadowRoot(el)?.querySelector('[popover]:not([role]) button');
+      if (!button) continue;
+      const { x, y, width, height } = button.getBoundingClientRect();
+      return { x, y, width, height, name: button.ariaLabel, title: button.title, className: button.className };
+    }
+    return null;
+  });
+  return frames.find((f) => f.value)?.value ?? null;
+}
+const waitForMic = (t) => until(() => ownMic(t), 'our microphone');
+const noMic = async (t, wait = 500) => {
+  await sleep(wait);
+  equal(await ownMic(t), null, 'our microphone');
+};
+const focusBox = async (t) => t.page.mouse.click(...await point(t.page, 'box'));
+const pressMic = async (t) => {
+  const { x, y, width, height } = await waitForMic(t);
+  await t.page.mouse.click(x + width / 2, y + height / 2);
+};
+/** Asserts that the microphone touches none of these. */
+async function clearOf(t, selector) {
+  const mic = await waitForMic(t);
+  const hits = await t.page.evaluate(([m, s]) => [...document.querySelectorAll(s)].filter((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const rects = el.matches('p, b') ? [...range.getClientRects()] : [el.getBoundingClientRect()];
+    return rects.some((r) => r.width && r.right > m.x && r.left < m.x + m.width && r.bottom > m.y && r.top < m.y + m.height);
+  }).map((el) => el.outerHTML.slice(0, 60)), [mic, selector]);
+  equal(hits, [], 'under the microphone');
+}
+const SHORTCUT = 'Control+Alt+d';
+
+group = 'Microphone in the text box';
+test('appears on focus, dictates, stops, and goes on blur', async (t) => {
+  await go(t, 'mic?plain');
+  const before = await t.page.evaluate(() => JSON.stringify([document.body.scrollHeight, document.getElementById('box').getBoundingClientRect()]));
+  await noMic(t, 300);
+  await focusBox(t);
+  equal((await waitForMic(t)).name, 'Dictate with Verenu', 'name');
+  equal(await t.page.evaluate(() => JSON.stringify([document.body.scrollHeight, document.getElementById('box').getBoundingClientRect()])), before, 'layout');
+  await clearOf(t, 'textarea');
+  await t.shot(t.page, 'mic-light');
+  await t.page.evaluate(() => { window.seen.length = 0; });
+  await sleep(450);
+  await pressMic(t);
+  await recording(t.browser, t.page);
+  equal((await ownMic(t)).name, 'Stop dictating', 'name while recording');
+  await t.shot(t.page, 'mic-recording');
+  await pressMic(t);
+  await until(async () => await text(t.page) === 'Hello from Verenu.', 'the text');
+  equal(await t.page.evaluate(() => [window.seen, document.activeElement.id]), [[], 'box'], 'page events and focus');
+  equal((await waitForMic(t)).name, 'Dictate with Verenu', 'name afterwards');
+  await t.page.mouse.click(5, 5);
+  await until(async () => !await ownMic(t), 'the microphone to go');
+});
+test('dark page', async (t) => {
+  await go(t, 'mic?dark');
+  await focusBox(t);
+  equal((await waitForMic(t)).className, 'dark', 'look');
+  await t.shot(t.page, 'mic-dark');
+});
+test('only on fields for running text', async (t) => {
+  await go(t, 'fields');
+  const wrong = [];
+  for (const [i, [html, want]] of (await t.page.evaluate('rows')).entries()) {
+    await t.page.locator('.row').nth(i).evaluate((row) => { document.activeElement?.blur(); row.scrollIntoView({ block: 'center' }); row.querySelector('.f:not(label), input').focus(); });
+    await (want ? waitForMic(t).catch(() => {}) : sleep(320));
+    if (Boolean(await ownMic(t)) !== want) wrong.push(html);
+  }
+  equal(wrong, [], 'wrong');
+});
+test('beside a crowded box: clear of text and buttons', async (t) => {
+  await go(t, 'mic?crowded');
+  await focusBox(t);
+  await clearOf(t, 'button, p, textarea');
+  await t.shot(t.page, 'mic-crowded');
+});
+test('no free place: stays away', async (t) => {
+  await go(t, 'mic?full');
+  await focusBox(t);
+  await noMic(t);
+});
+test('in the padding of a search field', async (t) => {
+  await go(t, 'mic?padded');
+  await focusBox(t);
+  await clearOf(t, 'button');
+  const { x, width } = await waitForMic(t);
+  const right = await t.page.evaluate(() => document.getElementById('box').getBoundingClientRect().right);
+  assert(x > right - 40 && x + width < right, `it is at ${x}`);
+});
+test('full-page editor: gives way to the text, for good', async (t) => {
+  await go(t, 'mic?editor');
+  await focusBox(t);
+  await waitForMic(t);
+  await t.page.evaluate(() => window.model.set('x'.repeat(8000)));
+  await until(async () => !await ownMic(t), 'the microphone to go');
+  await t.page.evaluate(() => window.model.set('short'));
+  await noMic(t, 1500);
+});
+test('follows scrolling and resizing', async (t) => {
+  await go(t, 'mic?scroller');
+  await focusBox(t);
+  const offset = async () => {
+    const mic = await ownMic(t);
+    const r = await t.page.evaluate(() => { const { right, bottom } = document.getElementById('box').getBoundingClientRect(); return [right, bottom]; });
+    return mic && [Math.round(mic.x - r[0]), Math.round(mic.y - r[1])];
+  };
+  await waitForMic(t);
+  const start = await offset();
+  await t.page.evaluate(() => { document.getElementById('scroller').scrollTop = 60; scrollTo(0, 40); });
+  await until(async () => JSON.stringify(await offset()) === JSON.stringify(start), 'it to follow the scrolling', 300);
+  await t.page.evaluate(() => { document.getElementById('box').style.width = '300px'; });
+  await until(async () => JSON.stringify(await offset()) === JSON.stringify(start), 'it to follow the resizing', 600);
+  await t.page.evaluate(() => { document.getElementById('scroller').scrollTop = 600; });
+  await until(async () => !await ownMic(t), 'it to go with the box', 2500);
+  await t.page.evaluate(() => { document.getElementById('scroller').scrollTop = 0; });
+  await waitForMic(t);
+});
+test('does not flicker while typing', async (t) => {
+  await go(t, 'mic?plain');
+  await focusBox(t);
+  await waitForMic(t);
+  await t.page.evaluate(() => {
+    window.changes = 0;
+    new MutationObserver((list) => { window.changes += list.length; }).observe(document.documentElement, { childList: true });
+  });
+  const { x, y } = await ownMic(t);
+  await t.page.keyboard.type('Some words that I type here, for longer than a second.', { delay: 30 });
+  equal([await t.page.evaluate(() => window.changes), (await ownMic(t)).x, (await ownMic(t)).y], [0, x, y], 'changes and place');
+});
+test('stays away where the site has a button, also after the site hides it', async (t) => {
+  await go(t, 'mic?swap');
+  await focusBox(t);
+  await noMic(t);
+  await t.page.keyboard.type('text');
+  await noMic(t, 1300);
+});
+test('goes when the site shows its button later', async (t) => {
+  await go(t, 'mic?late');
+  await focusBox(t);
+  await waitForMic(t);
+  await t.page.evaluate(() => window.addMic());
+  await until(async () => !await ownMic(t), 'the microphone to go');
+});
+test('editor in an iframe', async (t) => {
+  await go(t, 'mic?frame');
+  await focusBox(t);
+  await clearOf(t, 'iframe');
+  await sleep(450);
+  await pressMic(t);
+  await recording(t.browser, t.page);
+  await pressMic(t);
+  await until(async () => await text(t.page) === 'Hello from Verenu.', 'the text');
+});
+test('Verenu closed: says so, and the microphone stays', async (t) => {
+  t.browser.control({ running: false });
+  await go(t, 'mic?plain');
+  await focusBox(t);
+  await waitForMic(t);
+  await sleep(450);
+  await pressMic(t);
+  await pillSays(t, 'Verenu is closed');
+  equal((await waitForMic(t)).name, 'Dictate with Verenu', 'name');
+});
+test('off for this site and for everywhere, at once', async (t) => {
+  await go(t, 'mic?plain');
+  await focusBox(t);
+  await waitForMic(t);
+  const popup = await t.browser.popup(t.page);
+  for (const id of ['#mic-here', '#mic']) {
+    await popup.bringToFront();
+    await popup.locator(id).uncheck();
+    await until(async () => !await ownMic(t), `the microphone to go after ${id}`);
+    await popup.locator(id).check();
+    await t.page.bringToFront();
+    await waitForMic(t);
+  }
+  equal((await t.browser.stored('settings')).micOff, [], 'sites without it');
+  await popup.locator('#site').uncheck();
+  await until(async () => !await ownMic(t), 'the microphone to go with the site');
+});
+test('no message to Verenu until it is pressed', async (t) => {
+  await go(t, 'mic?plain');
+  await focusBox(t);
+  await waitForMic(t);
+  equal(t.browser.ops(), [], 'requests');
+});
+
+group = 'Shortcut';
+test('starts and stops, and the page sees none of it', async (t) => {
+  await go(t, 'mic?plain');
+  await focusBox(t);
+  await sleep(200);
+  await t.page.evaluate(() => { window.seen.length = 0; });
+  await t.page.keyboard.press(SHORTCUT);
+  await recording(t.browser, t.page);
+  await t.page.keyboard.press(SHORTCUT);
+  await until(async () => await text(t.page) === 'Hello from Verenu.', 'the text');
+  equal((await t.page.evaluate(() => window.seen)).filter((e) => /d$/i.test(e) && !/(Control|Alt)$/.test(e)), [], 'page events');
+  await t.page.keyboard.type('d');
+  equal(await text(t.page), 'Hello from Verenu.d', 'the key by itself');
+});
+test('Escape cancels', async (t) => {
+  await go(t, 'mic?plain');
+  await focusBox(t);
+  await sleep(200);
+  await t.page.keyboard.press(SHORTCUT);
+  await recording(t.browser, t.page);
+  await t.page.keyboard.press('Escape');
+  await until(() => t.browser.ops().includes('cancel'), 'cancel');
+  equal(await text(t.page), '', 'text');
+});
+test('held down, it starts once', async (t) => {
+  await go(t, 'mic?plain');
+  await focusBox(t);
+  await sleep(200);
+  await t.page.keyboard.down('Control');
+  await t.page.keyboard.down('Alt');
+  for (let i = 0; i < 6; i++) await t.page.keyboard.down('d');
+  await recording(t.browser, t.page);
+  await never(t, 'stop');
+  equal(await text(t.page), '', 'text');
+  for (const key of ['d', 'Alt', 'Control']) await t.page.keyboard.up(key);
+});
+test('in an editor iframe', async (t) => {
+  await go(t, 'mic?frame');
+  await focusBox(t);
+  await sleep(200);
+  await t.page.keyboard.press(SHORTCUT);
+  await recording(t.browser, t.page);
+  await t.page.keyboard.press(SHORTCUT);
+  await until(async () => await text(t.page) === 'Hello from Verenu.', 'the text');
+});
+test('keys without a code, as input methods send them, reach the page', async (t) => {
+  await go(t, 'mic?plain');
+  await focusBox(t);
+  await sleep(200);
+  const cdp = await t.browser.context.newCDPSession(t.page);
+  await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'é', text: 'é' });
+  await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'é' });
+  equal(await text(t.page), 'é', 'text');
+  const seen = await t.page.evaluate(() => window.seen);
+  assert(seen.includes('keydown é') && seen.includes('keyup é'), `the page saw ${seen}`);
+});
+test('without a text box', async (t) => {
+  await go(t, 'mic?plain');
+  await t.page.mouse.click(5, 5);
+  await sleep(200);
+  await t.page.keyboard.press(SHORTCUT);
+  await pillSays(t, 'Click in a text box first');
+  await never(t, 'start', 100);
+});
+test('on a site that is off, the page gets the keys', async (t) => {
+  await t.browser.store({ sites: { [t.base]: 'off' } });
+  await go(t, 'mic?plain');
+  await focusBox(t);
+  await sleep(200);
+  await t.page.keyboard.press(SHORTCUT);
+  await never(t, 'start');
+  assert((await t.page.evaluate(() => window.seen)).includes('keydown d'), 'the page did not get the key');
+});
+test('changed in the popup, and turned off', async (t) => {
+  await go(t, 'mic?plain');
+  const popup = await t.browser.popup(t.page);
+  const button = popup.locator('#shortcut');
+  await popup.locator('#shortcut').getByText('Ctrl+Alt+D').waitFor();
+  await button.click();
+  await popup.keyboard.press('Control+c');
+  await popup.locator('#shortcut-help').getByText('Use two of').waitFor();
+  await t.shot(popup, 'popup-shortcut');
+  await popup.keyboard.press('Escape');
+  await button.getByText('Ctrl+Alt+D').waitFor();
+  await button.click();
+  await popup.keyboard.press('Alt+Shift+k');
+  await button.getByText('Alt+Shift+K').waitFor();
+  await t.page.bringToFront();
+  await focusBox(t);
+  await sleep(200);
+  await t.page.keyboard.press(SHORTCUT);
+  await never(t, 'start');
+  await t.page.keyboard.press('Alt+Shift+k');
+  await recording(t.browser, t.page);
+  await t.page.keyboard.press('Escape');
+  await popup.bringToFront();
+  await button.click();
+  await popup.keyboard.press('Backspace');
+  await button.getByText('No shortcut').waitFor();
+  equal((await t.browser.stored('settings')).shortcut, null, 'saved');
+});
+
+group = 'All sites';
+const withAll = (t, sites = {}) => t.browser.store({ sites, settings: { all: true } });
+test('never asks, on a new site or in a frame of another one', async (t) => {
+  await withAll(t);
+  await go(t, 'field?textarea');
+  await dictate(t.browser, t.page);
+  await until(async () => await text(t.page) === 'Hello from Verenu.', 'the text');
+  await go(t, `frame?other=${t.other}`);
+  await dictate(t.browser, t.page);
+  await until(async () => await text(t.page) === 'Hello from Verenu.', 'the text in the frame');
+  noConfirmWindow(t);
+  equal(await t.browser.stored('sites'), {}, 'saved sites');
+});
+test('a site that is off stays off, also as a frame', async (t) => {
+  await withAll(t, { [t.other]: 'off' });
+  await go(t, `frame?other=${t.other}`);
+  await click(t);
+  await siteTookIt(t);
+  await go(t, 'field?textarea', t.other);
+  await click(t);
+  await siteTookIt(t);
+  await never(t, 'start', 100);
+});
+test('a frame without an origin is still left alone', async (t) => {
+  await withAll(t);
+  await go(t, 'frame?sandbox');
+  await press(t.page);
+  await siteTookIt(t);
+  await never(t, 'start', 100);
+});
+test('without the browser\'s permission the choice does not count', async (t) => {
+  await withAll(t);
+  const sw = await t.browser.worker();
+  await sw.evaluate(() => { globalThis.realContains = chrome.permissions.contains; chrome.permissions.contains = async ({ origins }) => origins.length === 1; });
+  try {
+    await go(t, 'field?textarea');
+    await click(t);
+    await confirmWindow(t);
+    await never(t, 'start', 100);
+  } finally {
+    await sw.evaluate(() => { chrome.permissions.contains = globalThis.realContains; });
+  }
+});
+test('permission taken back: open pages stop at once', async (t) => {
+  await withAll(t);
+  await go(t, 'mic?plain');
+  await focusBox(t);
+  await waitForMic(t);
+  const sw = await t.browser.worker();
+  await sw.evaluate(() => { globalThis.realContains = chrome.permissions.contains; chrome.permissions.contains = async () => false; chrome.permissions.onRemoved.dispatch({ origins: [] }); });
+  try {
+    await until(async () => !await ownMic(t), 'our microphone to go');
+    await t.page.keyboard.press(SHORTCUT);
+    await go(t, 'field?textarea');
+    await click(t);
+    await siteTookIt(t);
+    await never(t, 'start', 100);
+    noConfirmWindow(t);
+  } finally {
+    await sw.evaluate(() => { chrome.permissions.contains = globalThis.realContains; });
+  }
+});
+test('popup: choose it, turn one site off, and go back', async (t) => {
+  await t.browser.store({ sites: {} });
+  await go(t, 'field?textarea');
+  const popup = await t.browser.popup(t.page);
+  await popup.locator('#shortcut').getByText('Ctrl').waitFor();
+  assert(await popup.locator('#ask').isChecked(), '"Ask on each site" is not the default');
+  await popup.locator('#all').click();
+  await until(async () => (await t.browser.stored('settings'))?.all, 'the choice');
+  await until(() => popup.locator('#site').isChecked(), 'this site to be on');
+  await sleep(250);
+  await t.shot(popup, 'popup-all');
+  await popup.locator('#site').click();
+  await until(async () => (await t.browser.stored('sites'))[t.base] === 'off', 'the site to be off');
+  // The test copy cannot give its permission back, so only the choice changes here.
+  await popup.locator('#ask').click();
+  await until(async () => (await t.browser.stored('settings')).all === false, 'the choice to be undone');
+  equal(await t.browser.stored('sites'), { [t.base]: 'off' }, 'sites');
+});
+test('popup: the browser\'s question comes from our own window, and only a yes counts', async (t) => {
+  await t.browser.store({ sites: {} });
+  await go(t, 'field?textarea');
+  const allow = await allowWindow(t, '#all');
+  equal(await allow.locator('h1').textContent(), 'Use Verenu on all sites?', 'the question');
+  assert(await allow.locator('#tradeoff').isVisible(), 'the tradeoff is missing');
+  await t.shot(allow, 'allow-all');
+  await allow.evaluate(() => { chrome.permissions.request = async () => false; });
+  await allow.locator('#yes').click();
+  await allow.locator('#message').getByText('nothing changed').waitFor();
+  assert(!(await t.browser.stored('settings'))?.all, 'it counts after a refusal');
+  await allow.evaluate(() => { chrome.permissions.request = async () => true; });
+  await allow.locator('#yes').click().catch(closedWhileClicking);
+  await until(async () => (await t.browser.stored('settings'))?.all, 'the choice');
+  await until(() => allow.isClosed(), 'the window to close');
+});
+
 group = 'Permission';
 test('first use asks in our own window, then remembers', async (t) => {
   await t.browser.store({ sites: {} });
@@ -605,6 +1036,43 @@ test('document.open() while recording: cancelled', async (t) => {
   await until(() => t.browser.ops().includes('cancel'), 'the cancel');
 });
 
+test('made-up shortcut and clicks on our microphone do nothing', async (t) => {
+  await go(t, 'mic?plain');
+  await focusBox(t);
+  await waitForMic(t);
+  await sleep(450);
+  await t.page.evaluate(() => {
+    const keys = { key: 'd', code: 'KeyD', ctrlKey: true, altKey: true, bubbles: true, composed: true };
+    for (const type of ['keydown', 'keypress', 'keyup']) document.activeElement.dispatchEvent(new KeyboardEvent(type, keys));
+    const host = document.documentElement.querySelector(':scope > div');
+    const { x, y } = document.activeElement.getBoundingClientRect();
+    for (const type of ['pointerdown', 'pointerup', 'click']) host.dispatchEvent(new PointerEvent(type, { bubbles: true, composed: true, isPrimary: true, clientX: x, clientY: y, detail: 1 }));
+    host.click();
+  });
+  await never(t, 'start');
+});
+for (const [name, trick] of Object.entries({
+  'our microphone made see-through': () => { document.documentElement.querySelector(':scope > div').style.cssText = 'opacity:.01'; },
+  'our microphone moved under the pointer': () => { document.getElementById('box').style.marginLeft = '30px'; },
+})) {
+  test(name, async (t) => {
+    await go(t, 'mic?plain');
+    await focusBox(t);
+    await waitForMic(t);
+    await sleep(700);
+    await t.page.evaluate(trick);
+    if (name.includes('moved')) await sleep(230);
+    await pressMic(t);
+    await never(t, 'start');
+  });
+}
+test('the page cannot look into our microphone', async (t) => {
+  await go(t, 'mic?plain');
+  await focusBox(t);
+  await waitForMic(t);
+  equal(await t.page.evaluate(() => { const host = document.documentElement.querySelector(':scope > div'); return [host.shadowRoot, host.innerHTML, typeof window.verenu]; }), [null, '', 'undefined'], 'seen');
+});
+
 group = 'Our own windows';
 test('connect shows the code and waits for Verenu', async (t) => {
   await t.browser.store({ token: null, paired: false });
@@ -654,20 +1122,15 @@ for (const [name, control, says] of [
 test('popup: a site is on only after Chrome granted it', async (t) => {
   await t.browser.store({ sites: {} });
   await go(t, 'field?textarea');
-  const { hostname, protocol } = new URL(t.base);
-  const popup = await t.browser.popup(t.page);
-  await popup.locator('#status').getByText('Connected', { exact: true }).waitFor();
-  await popup.evaluate(() => { chrome.permissions.request = async () => false; });
-  await popup.locator('#site').click();
-  await sleep(300);
+  const allow = await allowWindow(t, '#site');
+  equal(await allow.locator('h1').textContent(), `Use Verenu on ${new URL(t.base).host}?`, 'the question');
+  assert(!await allow.locator('#tradeoff').isVisible(), 'the tradeoff of all sites shows');
+  await allow.evaluate(() => { chrome.permissions.request = async () => false; });
+  await allow.locator('#yes').click();
+  await allow.locator('#message').getByText('nothing changed').waitFor();
   equal(await t.browser.stored('sites'), {}, 'after a refusal');
-  // Chrome's question closes the popup, and the answer comes later.
-  await popup.evaluate(() => { chrome.permissions.request = () => new Promise(() => {}); });
-  await popup.locator('#site').click();
-  await sleep(300);
-  await popup.close();
-  equal(await t.browser.stored('sites'), {}, 'while Chrome asks');
-  await (await t.browser.worker()).evaluate((origins) => chrome.permissions.onAdded.dispatch({ origins }), [`${protocol}//${hostname}/*`]);
+  await allow.evaluate(() => { chrome.permissions.request = async () => true; });
+  await allow.locator('#yes').click().catch(closedWhileClicking);
   await until(async () => (await t.browser.stored('sites'))[t.base] === 'on', 'the site to be on');
 });
 test('popup: this site, the list and disconnecting', async (t) => {

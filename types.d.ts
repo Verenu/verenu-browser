@@ -11,6 +11,15 @@ interface Facts {
   /** sits next to call controls */ inCall?: boolean;
 }
 
+/** Keys as on the keyboard, by `KeyboardEvent.code`. */
+interface Shortcut { code: string; ctrl: boolean; alt: boolean; shift: boolean; meta: boolean }
+
+interface FieldFacts {
+  /** a one-line input */ line: boolean;
+  type?: string; autocomplete?: string; inputMode?: string; maxLength?: number; role?: string;
+  /** name, id, labels and placeholder */ names?: string[];
+}
+
 interface RememberedBox { range: Range | null; current(): HTMLElement | null }
 
 declare var verenu: {
@@ -20,15 +29,23 @@ declare var verenu: {
   detect: {
     judge(facts: Facts): boolean;
     buttonFrom(start: Element | null): Element | null;
+    buttonsNear(box: Element): Element[];
     deepestAt(el: Element | null, x: number, y: number): Element | null;
     isOnTop(button: Element, x: number, y: number, touch: boolean): boolean;
     isVague(button: Element): boolean;
     isVisible(button: Element): boolean;
+    opacityOf(el: Element): number;
     parent(node: Node): Node | null;
     shadowOf(el: Element): ShadowRoot | null;
     siteRule(): SiteRule;
   };
+  fields: {
+    takesText(facts: FieldFacts): boolean;
+    wantsMic(box: HTMLElement): boolean;
+    isToolbarField(box: HTMLElement): boolean;
+  };
   boxes: {
+    isUsable(box: HTMLElement): boolean;
     boxFor(button: Element): HTMLElement | null;
     focused(): HTMLElement | null;
     rememberFocus(): void;
@@ -48,5 +65,27 @@ declare var verenu: {
   indicator: {
     show(options: { anchor: () => DOMRect; state: string; text: string; actions?: Array<[string, () => void]>; gone?: () => void }): void;
     hide(): void;
+    attach(css: string): { host: HTMLElement; root: ShadowRoot };
+    owns(el: Element): boolean;
   };
+  mic: {
+    configure(settings: { mic: boolean; hint: string }): void;
+    update(delay?: number): void;
+    reposition(): void;
+    remove(): void;
+    isDeliberate(): boolean;
+    setPhase(phase: 'recording' | 'busy' | ''): void;
+    owns(el: Element): boolean;
+    readonly button: HTMLElement | null;
+    readonly box: HTMLElement | null;
+  };
+  keys: {
+    from(event: KeyboardEvent): Shortcut;
+    matches(shortcut: Shortcut | null, event: KeyboardEvent): boolean;
+    isAllowed(event: KeyboardEvent): boolean;
+    label(shortcut: Shortcut, key?: string): string;
+  };
+  /** For scripts of this extension in frames of the same origin. */
+  toggle(): void;
+  wake(): void;
 };

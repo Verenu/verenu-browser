@@ -24,6 +24,12 @@ p { margin: 0 0 12px; }
 section { padding-top: 14px; margin-top: 14px; border-top: 1px solid var(--line); }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .row > :first-child { min-width: 0; overflow-wrap: anywhere; }
+fieldset { margin: 0; padding: 0; border: 0; }
+legend { padding: 0; margin-bottom: 4px; font-weight: 600; }
+.choice { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+input[type=radio] { width: 16px; height: 16px; margin: 0; accent-color: var(--ink); }
+section > * + * { margin-top: 10px; }
+section > p:last-child { margin-bottom: 0; }
 .mute { color: var(--mute); font-size: 13px; }
 .good { color: var(--good); }
 .bad { color: var(--bad); }

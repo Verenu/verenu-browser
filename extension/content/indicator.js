@@ -58,20 +58,26 @@
     current.timer = setInterval(place, 200);
   }
 
-  function create() {
+  /** An element of ours in the page, with a shadow root that the page cannot open. @param {string} css */
+  function attach(css) {
     const host = document.createElement('div');
     host.style.setProperty('all', 'initial', 'important');
     const root = host.attachShadow({ mode: 'closed' });
     const sheet = new CSSStyleSheet();
-    sheet.replaceSync(CSS);
+    sheet.replaceSync(css);
     root.adoptedStyleSheets = [sheet];
+    // Everything outside an open modal dialog ignores clicks.
+    const dialog = [...document.querySelectorAll('dialog:modal')].at(-1);
+    (dialog ?? document.documentElement).append(host);
+    return { host, root };
+  }
+
+  function create() {
+    const { host, root } = attach(CSS);
     const pill = document.createElement('div');
     pill.setAttribute('role', 'status');
     pill.popover = 'manual';
     root.append(pill);
-    // Everything outside an open modal dialog ignores clicks.
-    const dialog = [...document.querySelectorAll('dialog:modal')].at(-1);
-    (dialog ?? document.documentElement).append(host);
     pill.showPopover();
     return { host, pill, timer: 0 };
   }
@@ -83,5 +89,5 @@
     current = null;
   }
 
-  globalThis.verenu.indicator = { show, hide };
+  globalThis.verenu.indicator = { show, hide, attach, owns: (/** @type {Element} */ el) => el === current?.host };
 })();

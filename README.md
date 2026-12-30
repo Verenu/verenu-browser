@@ -1,26 +1,52 @@
 # Verenu for Chrome
 
-Many sites have their own dictation button. This extension makes that button use
-[Verenu](https://github.com/Verenu/Verenu) on your computer instead: click it, speak, click it
-again, and the text goes into the site's text box. Press Escape to cancel.
+Dictate on websites with [Verenu](https://github.com/Verenu/Verenu) on your own computer.
 
-If Verenu is not running, not connected or busy, the button does what the site made it do.
+- **A site with its own dictation button:** click that button. Verenu does the dictation instead of the site.
+- **A text box without one:** click the small Verenu microphone beside the box you are typing in.
+- **Anywhere:** press `Ctrl+Alt+D` in a text box.
 
-## Install
+Click or press the same thing again to stop, and the text goes into the box. Press Escape to cancel.
 
-1. You need a Verenu version with dictation for other apps.
-2. Open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and pick the
-   `extension` folder of this repository. There is nothing to build. Keep the folder: Chrome loads the
-   extension from it.
-3. Click the Verenu icon in the toolbar, then **Connect**. The window shows the extension's ID. Copy it,
-   and in Verenu add it under **Settings > Integrations > Browser apps**.
-4. Choose **Try again**. Verenu shows a code. Approve if it is the same as the one in the Chrome window.
-5. On a site with a dictation button, open the popup and choose **Turn on for this site**. You can
-   also turn it on for all sites. Then you are asked once per site, in a window of the extension,
-   before the first recording there.
+If Verenu is closed, not connected or busy, a short message says so. The site's own button then does what the
+site made it do.
 
-For a page without a dictation button, click in a text box and use **Dictate into the text box** in the
-popup, or give the command a shortcut at `chrome://extensions/shortcuts`. It has none by default.
+## Install in Ardia
+
+1. You need a Verenu version with dictation for other apps. Open Ardia once before you connect, so that Verenu
+   can find its profile.
+2. Open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and pick the `extension`
+   folder of this repository. There is nothing to build. Keep the folder: Ardia loads the extension from it.
+3. Open the extension. In Ardia it is behind the site controls button at the right end of the address bar.
+   Choose **Connect** and copy the ID that it shows.
+4. In Verenu, open **Settings > Integrations > Browser apps** and add the ID. It stays the same when you update or
+   move the extension, so you do this once.
+5. Back in the browser, choose **Try again**. Verenu shows a code. Allow it if it is the same as the one in the
+   browser window.
+6. Open a website, open the extension again, and choose **All sites**, or turn on only this site. A small window
+   opens. Choose **Continue**, then **Allow** in the browser's own question.
+
+If Verenu does not list Ardia yet, step 4 still works when Verenu also finds Google Chrome: Ardia reads the
+file that Verenu writes for Chrome. Restart Ardia after that.
+
+In Chrome, Chromium, Brave, Edge and Vivaldi the steps are the same. There the icon is in the toolbar.
+
+## Choices in the popup
+
+| Choice | What it does |
+|---|---|
+| **Turn on for** this site | Uses Verenu on this site. Off always wins, also with **All sites**. |
+| **Microphone in its text boxes** | Hides our microphone on this site only. |
+| **Ask on each site** | The default. You turn on each site yourself. |
+| **All sites** | The browser asks once for every site. After that nothing asks again, so a bad site could disguise its button and get the text of what you say. |
+| **Microphone in text boxes that have none** | Hides our microphone everywhere. |
+| **Start and stop with** | Changes the shortcut or turns it off. It needs two of Ctrl, Alt, Shift and Super with another key, or a function key. |
+
+Our microphone only appears in the box you are in, and only in fields for running text: not in fields for
+passwords, codes, cards, email addresses, numbers or other single things. It stays away if the site has a
+dictation button for that box, or if there is no free place beside it. The shortcut works there too.
+
+**Dictate into the text box** in the popup works on a site that you did not turn on. It asks you first.
 
 ## Permissions
 
@@ -38,10 +64,13 @@ The extension does not run in Incognito, so it never remembers a site from there
 
 - There is no analytics, no remote code and no network request. For the extension's own pages and its service
   worker, the content security policy also blocks them.
-- A page cannot start a recording without your click or key press. It has to be on what looks like a dictation
-  button, and on a site you allowed. A site you allowed can still disguise its button, so only allow sites you
-  trust. An embedded frame from another site needs its own permission, for each
-  page it is embedded in.
+- A page cannot start a recording without your click or key press. It has to be the shortcut, our own microphone, or
+  what looks like a dictation button, on a site you allowed. A site you allowed can still disguise its button, so
+  only allow sites you trust.
+- With **Ask on each site**, an embedded frame from another site needs its own permission, for each page it is
+  embedded in. With **All sites**, frames may use Verenu too. A site that is off is off as a frame as well.
+- Our microphone must have been in its place for a moment, and the page must not have faded or moved it. The page
+  cannot read it or see the click.
 - The site gets the text you dictate there, like text you type. It arrives in the text box, always as plain text.
 - The access token stays in the extension's service worker. Content scripts and pages cannot read it.
 - The page must not have moved the button under the pointer, moved the focus to it, or made it see-through
@@ -65,11 +94,18 @@ text box <------ insert.js <----------- text                    com.verenu.dicta
 - `content/boxes.js` picks the text box and finds it again if the page replaces it.
 - `content/insert.js` inserts the text and checks that it arrived. Rich editors get a paste event, because
   `insertText` breaks some of them. Plain fields get `insertText`, which keeps undo.
+- `content/fields.js` says which fields are for running text. `content/mic.js` finds a free place beside the box for
+  our own microphone. It has Verenu's icon and colors.
+- `content/keys.js` compares and names shortcuts. The page gets none of the keys of ours. We listen in the page
+  because Ardia on Linux does not pass an extension's own shortcuts on.
 - `content/main.js` decides about a click at once, from a state that is refreshed while the pointer is on
   a button. From the first event on, the site sees either the whole click or none of it. If Verenu cannot
   start after all, the site gets the click again.
-- `background/sites.js` holds the choices per site. `background/native.js` opens the connection when it is
-  needed and closes it after 30 seconds. Closing it makes Verenu cancel whatever we started.
+- `pages/allow.js` asks for the browser's permission from a window of its own. Asked from the popup, the question
+  opens under the popup, and in Ardia sometimes in a hidden window that nobody can answer.
+- `background/sites.js` holds the choices per site, `background/settings.js` the others. `background/native.js`
+  opens the connection when it is needed and closes it after 30 seconds. Closing it makes Verenu cancel whatever
+  we started.
 
 ## Development
 
@@ -114,6 +150,8 @@ A new editor or widget needs a page in `test/pages`, a line in `test/patterns.mj
   **Copy text** button.
 - Plate drops the spaces around the text, so it can run into the word next to it.
 - If you close the question about a site without an answer, clicks there go to the site for a minute.
-- Turning off all sites also takes back the permission for single sites. Chrome does that; turn them on again
-  in the popup.
-- A frame from another site only works if you turned on all sites, or that site as well.
+- Going back from **All sites** also takes back the permission for single sites. The browser does that; turn them on
+  again in the popup.
+- A frame from another site only works with **All sites**, or if you turned on that site as well.
+- The shortcut and our microphone work on pages the extension may run in. Browser pages, such as settings and
+  extension stores, are not among them.

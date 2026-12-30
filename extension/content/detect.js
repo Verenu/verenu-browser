@@ -227,5 +227,34 @@
     return true;
   }
 
-  globalThis.verenu.detect = { judge, buttonFrom, deepestAt, isOnTop, isVague, isVisible, parent, shadowOf, siteRule };
+  /** Dictation buttons right around a text box, also in shadow roots beside it. @param {Element} box */
+  function buttonsNear(box) {
+    const NEAR = 120;
+    const { rectOf } = globalThis.verenu.boxes;
+    const at = rectOf(box);
+    /** @type {Node} */
+    let area = box;
+    for (let i = 0; i < 8; i++) {
+      const outer = parent(area);
+      if (!outer || outer === document.documentElement) break;
+      area = outer;
+    }
+    /** @type {Set<Element>} */
+    const found = new Set();
+    const look = (/** @type {ParentNode} */ root) => {
+      for (const el of root.querySelectorAll(':not(form)')) {
+        const inner = shadowOf(el);
+        if (inner) look(inner);
+        if (!el.matches(`${BUTTON}, svg, img, i`)) continue;
+        const { left, right, top, bottom, width } = rectOf(el);
+        if (!width || width > 400 || left > at.right + NEAR || right < at.left - NEAR || top > at.bottom + NEAR || bottom < at.top - NEAR) continue;
+        const button = buttonFrom(el);
+        if (button && isVisible(button)) found.add(button);
+      }
+    };
+    look(/** @type {ParentNode} */ (/** @type {unknown} */ (area)));
+    return [...found];
+  }
+
+  globalThis.verenu.detect = { judge, buttonFrom, buttonsNear, deepestAt, isOnTop, isVague, isVisible, opacityOf, parent, shadowOf, siteRule };
 })();

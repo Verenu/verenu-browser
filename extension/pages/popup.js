@@ -6,6 +6,26 @@ const page = tab?.url && /^https?:/.test(tab.url) ? new URL(tab.url) : null;
 // Match patterns cover every port of a host.
 const pageOrigins = page && { origins: [`${page.protocol}//${page.hostname}/*`] };
 
+const { keys } = globalThis.verenu;
+/** With the letter that is on this keyboard. @param {Shortcut} shortcut */
+async function nameOf(shortcut) {
+  const layout = await /** @type {any} */ (navigator).keyboard?.getLayoutMap().catch(() => null);
+  return keys.label(shortcut, layout?.get(shortcut.code));
+}
+
+/**
+ * The browser's own question comes from a window of ours. From this popup it
+ * would open under the popup, or, in Ardia, now and then in a window out of sight.
+ * @param {{origins: string[]}} permission @param {string} origin empty for all sites
+ * @returns {Promise<boolean>} false: the window takes it from here
+ */
+async function isAllowed(permission, origin) {
+  if (await chrome.permissions.contains(permission)) return true;
+  await chrome.windows.create({ url: `pages/allow.html?${new URLSearchParams({ origin })}`, type: 'popup', width: 480, height: 400 });
+  window.close();
+  return false;
+}
+
 async function showStatus() {
   const status = await request('status');
   const connected = !['none', 'denied', 'pending', 'not_connected', 'not_installed'].includes(status);
@@ -21,12 +41,17 @@ async function showStatus() {
 }
 
 async function showSites() {
-  const { sites, all } = await request('sites');
+  const { sites, all, mic, micOff, shortcut } = await request('sites');
   $('all').checked = all;
+  $('ask').checked = !all;
+  $('mic').checked = mic;
+  $('shortcut').textContent = shortcut ? await nameOf(shortcut) : 'No shortcut';
   if (page && pageOrigins) {
     $('site-section').hidden = false;
     $('host').textContent = page.host;
-    $('site').checked = sites[page.origin] === 'on' && await chrome.permissions.contains(pageOrigins);
+    $('site').checked = all ? sites[page.origin] !== 'off' : sites[page.origin] === 'on' && await chrome.permissions.contains(pageOrigins);
+    $('mic-here').checked = mic && $('site').checked && !micOff.includes(page.origin);
+    $('mic-here').disabled = !mic || !$('site').checked;
   }
   $('list-section').hidden = !Object.keys(sites).length;
   $('list').replaceChildren(...Object.keys(sites).sort().map((key) => {
@@ -66,12 +91,7 @@ $('dictate').addEventListener('click', async () => {
 $('site').addEventListener('change', async () => {
   if (!page || !pageOrigins) return;
   if ($('site').checked) {
-    // Chrome's question can close this popup. Then the service worker saves the choice.
-    const wanted = request('want', { wanted: { key: page.origin, pattern: pageOrigins.origins[0] } });
-    const granted = await chrome.permissions.request(pageOrigins);
-    await wanted;
-    await request('want', { wanted: null });
-    if (granted) await request('decide', { key: page.origin, decision: 'on' });
+    if (await isAllowed(pageOrigins, page.origin)) await request('decide', { key: page.origin, decision: 'on' });
   } else {
     await request('decide', { key: page.origin, decision: 'off' });
     if (!$('all').checked) await release(page.origin);
@@ -79,9 +99,54 @@ $('site').addEventListener('change', async () => {
   await showSites();
 });
 $('all').addEventListener('change', async () => {
-  if ($('all').checked) await chrome.permissions.request(ALL_SITES);
-  else await chrome.permissions.remove(ALL_SITES).catch(() => {});
+  if (await isAllowed(ALL_SITES, '')) await request('change', { change: { all: true } });
   await showSites();
+});
+$('ask').addEventListener('change', async () => {
+  await request('change', { change: { all: false } });
+  await chrome.permissions.remove(ALL_SITES).catch(() => {});
+  await showSites();
+});
+$('mic').addEventListener('change', async () => {
+  await request('change', { change: { mic: $('mic').checked } });
+  await showSites();
+});
+$('mic-here').addEventListener('change', async () => {
+  await request('mic', { origin: page?.origin, on: $('mic-here').checked });
+  await showSites();
+});
+
+/** Ends the wait for new keys, if there is one. @type {AbortController | null} */
+let recording = null;
+/** @param {string} text */
+const help = (text) => {
+  $('shortcut-help').textContent = text;
+  $('shortcut-help').hidden = !text;
+};
+$('shortcut').addEventListener('click', () => {
+  if (recording) return;
+  recording = new AbortController();
+  $('shortcut').textContent = 'Press the new keys';
+  help('Backspace turns the shortcut off. Escape keeps the old one.');
+  const stop = async () => {
+    recording?.abort();
+    recording = null;
+    help('');
+    await showSites();
+  };
+  $('shortcut').addEventListener('blur', stop, { signal: recording.signal });
+  addEventListener('keydown', async (event) => {
+    if (event.key === 'Tab') return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.repeat || /^(Control|Alt|Shift|Meta|OS)/.test(event.code)) return;
+    const plain = !event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey;
+    if (plain && event.key === 'Escape') return stop();
+    if (plain && event.key === 'Backspace') await request('change', { change: { shortcut: null } });
+    else if (keys.isAllowed(event)) await request('change', { change: { shortcut: keys.from(event) } });
+    else return help('Use two of Ctrl, Alt, Shift and Super with another key, or a function key.');
+    await stop();
+  }, { capture: true, signal: recording.signal });
 });
 
 await Promise.all([showStatus(), showSites()]);

@@ -2,6 +2,7 @@
 // caret in it.
 (() => {
   const { isVague, parent, shadowOf, siteRule } = globalThis.verenu.detect;
+  const { isToolbarField } = globalThis.verenu.fields;
 
   const TEXT_INPUTS = ['text', 'search', 'url', 'tel', 'email', 'number'];
   // These editors take keys in a tiny or transparent element and draw the text elsewhere.
@@ -147,8 +148,9 @@
    *   1. the site rule, if there is one
    *   2. among the boxes that share the button's closest container, the one
    *      last focused, else the nearest
-   *   3. except that a last focused editor near the button wins over a lone
-   *      small input in the toolbar, such as a font size field
+   *   3. except that a last focused editor near the button wins over small
+   *      inputs in the toolbar, such as a font size field. A search field with
+   *      its own button is not one of those.
    * A button that only shows a microphone needs a box close by, or it may be for anything.
    * @param {Element} button @returns {HTMLElement | null}
    */
@@ -175,7 +177,7 @@
     if (closest > SHARED_LEVELS && candidates.every((b) => distance(b) >= NEAR) && isVague(button)) return null;
     if (lastFocused && isUsable(lastFocused)) {
       if (candidates.includes(lastFocused)) return lastFocused;
-      if (lastFocused.localName !== 'input' && candidates.every((b) => b.localName === 'input') && distance(lastFocused) < NEAR) return lastFocused;
+      if (lastFocused.localName !== 'input' && candidates.every(isToolbarField) && distance(lastFocused) < NEAR) return lastFocused;
     }
     return candidates.reduce((best, box) => (distance(box) < distance(best) ? box : best));
   }
@@ -217,5 +219,5 @@
     };
   }
 
-  globalThis.verenu.boxes = { boxFor, focused, rememberFocus, remember, collect, topDocument, frameOf, rectOf, selectionOf, rangeIn };
+  globalThis.verenu.boxes = { boxFor, focused, isUsable, rememberFocus, remember, collect, topDocument, frameOf, rectOf, selectionOf, rangeIn };
 })();

@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 // The content scripts are classic scripts that share one global. These parts need no page.
-for (const name of ['rules', 'detect', 'boxes', 'insert']) await import(`../extension/content/${name}.js`);
-const { detect: { judge }, insert: { spaced, pieces }, rules } = globalThis.verenu;
+for (const name of ['rules', 'detect', 'fields', 'boxes', 'insert', 'keys']) await import(`../extension/content/${name}.js`);
+const { detect: { judge }, fields: { takesText }, insert: { spaced, pieces }, keys, rules } = globalThis.verenu;
 
 const icon = true;
 /** @type {Array<[string, any]>} */
@@ -122,5 +122,31 @@ test('long text is split without losing anything', () => {
   for (const text of ['short', 'word '.repeat(2000), 'x'.repeat(5000), 'a👋'.repeat(2001), 'line\n'.repeat(900), '👋'.repeat(2000)]) {
     assert.equal(pieces(text).join(''), text);
     assert.ok(pieces(text).every((p) => [...p].length <= 1500));
+  }
+});
+
+test('our microphone: only where running text goes', () => {
+  const line = { line: true, type: 'text' };
+  for (const facts of [{ line: false }, { ...line, type: 'search' }, { ...line, names: ['q'] }, { ...line, names: ['searchQuery'] }, { ...line, names: ['Write a comment'] }, { ...line, names: ['Поиск'] }]) {
+    assert.equal(takesText(facts), true, JSON.stringify(facts));
+  }
+  for (const facts of [
+    line, { ...line, type: 'password', names: ['search'] }, { ...line, names: ['message'], maxLength: 8 }, { line: false, autocomplete: 'cc-number' },
+    { line: false, inputMode: 'numeric' }, { ...line, names: ['search', 'cardNumber'] }, { ...line, names: ['smsOtp'] }, { ...line, names: ['Ask for your PIN'] },
+  ]) assert.equal(takesText(facts), false, JSON.stringify(facts));
+});
+
+test('shortcut: exact keys, no AltGr, and no weak ones', () => {
+  const press = (code, mods = '', altGraph = false) => ({
+    code, ctrlKey: mods.includes('c'), altKey: mods.includes('a'), shiftKey: mods.includes('s'), metaKey: mods.includes('m'), getModifierState: () => altGraph,
+  });
+  const shortcut = keys.from(press('KeyD', 'ca'));
+  assert.equal(keys.label(shortcut), 'Ctrl+Alt+D');
+  assert.equal(keys.label(shortcut, 'e'), 'Ctrl+Alt+E');
+  assert.equal(keys.matches(shortcut, press('KeyD', 'ca')), true);
+  for (const other of [press('KeyD'), press('KeyD', 'c'), press('KeyD', 'cas'), press('KeyE', 'ca'), press('KeyD', 'ca', true)]) assert.equal(keys.matches(shortcut, other), false);
+  assert.equal(keys.matches(null, press('KeyD', 'ca')), false);
+  for (const [mods, code, ok] of [['ca', 'KeyD', true], ['', 'F8', true], ['c', 'KeyC', false], ['s', 'KeyA', false], ['', 'KeyA', false], ['ca', 'ControlLeft', false], ['cs', 'Space', true]]) {
+    assert.equal(keys.isAllowed(press(code, mods)), ok, `${mods} ${code}`);
   }
 });

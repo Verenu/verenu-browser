@@ -1,7 +1,8 @@
 // Which sites may use Verenu, and where the content scripts run.
+import { settings } from './settings.js';
 
 const ALL_SITES = ['https://*/*', 'http://*/*'];
-const SCRIPTS = ['rules', 'detect', 'boxes', 'insert', 'indicator', 'main'].map((name) => `content/${name}.js`);
+const SCRIPTS = ['rules', 'detect', 'fields', 'boxes', 'insert', 'indicator', 'mic', 'keys', 'main'].map((name) => `content/${name}.js`);
 
 /**
  * The key a decision is stored under. A frame from another origin is its own
@@ -24,11 +25,22 @@ export async function sites() {
   return /** @type {Record<string, 'on' | 'off'>} */ (sites);
 }
 
-/** @param {{key: string, top: string}} site @returns {Promise<'on' | 'off' | 'ask'>} */
-export async function decisionFor({ key, top }) {
+/**
+ * A site that is off stays off, as a page and as a frame. What the user never
+ * decided on is a question, or simply on once they chose "All sites".
+ * @param {{key: string, origin: string, top: string}} site @returns {Promise<'on' | 'off' | 'ask'>}
+ */
+export async function decisionFor({ key, origin, top }) {
   const known = await sites();
-  return known[top] === 'off' ? 'off' : known[key] ?? 'ask';
+  if (known[top] === 'off') return 'off';
+  return known[key] ?? (known[origin] === 'off' ? 'off' : await isAllSites() ? 'on' : 'ask');
 }
+
+/** Scripts stay in open tabs after the user took the permission back, or after one dictation from the popup. @param {{origin: string}} site */
+export const isGranted = ({ origin }) => {
+  const { protocol, hostname } = new URL(origin);
+  return chrome.permissions.contains({ origins: [`${protocol}//${hostname}/*`] });
+};
 
 /** @param {string} key @param {'on' | 'off' | null} decision null forgets the site */
 export async function decide(key, decision) {
@@ -47,25 +59,13 @@ export async function isPaused(top) {
   return Number((await chrome.storage.session.get(key))[key] ?? 0) > Date.now();
 }
 
-/**
- * Chrome's question can close the popup, so what the user wanted waits here
- * and becomes a decision only once Chrome granted the permission.
- * @param {{key: string, pattern: string} | null} wanted
- */
-export const want = (wanted) => (wanted ? chrome.storage.session.set({ wanted }) : chrome.storage.session.remove('wanted'));
-/** @param {string[]} origins */
-export async function onGranted(origins) {
-  const { wanted } = /** @type {any} */ (await chrome.storage.session.get('wanted'));
-  await want(null);
-  if (wanted && origins.includes(wanted.pattern)) await decide(wanted.key, 'on');
-}
-
 /** Match patterns the user granted. */
 async function granted() {
   return (await chrome.permissions.getAll()).origins ?? [];
 }
 
-export const isAllSites = async () => chrome.permissions.contains({ origins: ALL_SITES });
+/** The user chose "All sites", and the browser still allows it. */
+export const isAllSites = async () => (await settings()).all && chrome.permissions.contains({ origins: ALL_SITES });
 
 let syncing = Promise.resolve();
 /** Makes the registered content scripts match the granted origins. */
