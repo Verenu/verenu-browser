@@ -20,11 +20,11 @@ const show = (html) => {
   } else mic.addEventListener('click', () => window.own++);
   document.getElementById('voice').addEventListener('click', () => window.calls++);
 };
-document.body.innerHTML = `${style}<nav><button id="bot">CEO of corp</button></nav><main id="root"></main>`;
+document.body.innerHTML = `${style}<nav><button id="bot">Example bot</button></nav><main id="root"></main>`;
 show(composer('Message Grok', 'Add files, skills, and connectors', 'Voice mode'));
 document.getElementById('bot').addEventListener('click', () => {
   history.pushState({}, '', `/bot/1234?${kind}`);
-  show(`<div id="chat" style="margin-left:240px"><a href="#x">A long answer with a link</a></div>${composer('Message CEO of corp', 'Attach files', 'Start voice chat')}`);
+  show(`<div id="chat" style="margin-left:240px"><a href="#x">A long answer with a link</a></div>${composer('Message Example bot', 'Attach files', 'Start voice chat')}`);
 });
 window.texts = () => [document.getElementById('box').innerText.trim()];
 model(() => window.texts()[0], () => {});

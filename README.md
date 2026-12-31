@@ -153,3 +153,7 @@ A new editor or widget needs a page in `test/pages`, a line in `test/patterns.mj
   again in the popup.
 - In Ardia up to 0.2.53 on Wayland, the popup's corners stay square on pages where Verenu is off or cannot run.
 - A frame from another site only works with **All sites**, or if you turned on that site as well.
+
+## License
+
+[MIT](LICENSE). The icons in the test pages have their own licenses, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
