@@ -7,7 +7,7 @@
   "license": "MIT",
   "scripts": {
     "typecheck": "tsc-rs -p .",
-    "test": "node --test test/unit.test.mjs && node test/run.mjs",
+    "test": "node --test test/unit.test.mjs test/pr-model.test.mjs && node test/run.mjs",
     "results": "node test/run.mjs --write",
     "survey": "node test/survey.mjs",
     "bench": "node test/bench/run.mjs"

@@ -1,0 +1,75 @@
+name: AI model named
+# Closes a pull request whose description names no AI model, and opens it again once it does. It cannot tell who wrote
+# the code. pull_request_target gives it the right to close pull requests from forks, so it must stay like this:
+# it gets the description as text in an environment variable, and never checks out or runs anything.
+on:
+  pull_request_target:
+    types: [opened, edited]
+permissions:
+  pull-requests: write
+concurrency: pr-model-${{ github.event.pull_request.number }}
+jobs:
+  check:
+    if: github.event.pull_request.user.login != 'dependabot[bot]' && !github.event.pull_request.merged
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Look for the model in the description
+        shell: node {0}
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+          STATE: ${{ github.event.pull_request.state }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          REPOSITORY: ${{ github.repository }}
+          API: ${{ github.api_url }}
+          TOKEN: ${{ github.token }}
+        run: |
+          const { BODY, STATE, NUMBER, REPOSITORY, API, TOKEN } = process.env;
+          const COMMENT = `Closed, because the description does not name the AI model that wrote the code.
+
+          This project only takes code written by AI agents. If an agent wrote this, edit the description and add a line like this one. The pull request then opens again by itself:
+
+          \`\`\`
+          Model used: Claude Opus 5.6 in Claude Code
+          \`\`\`
+
+          If you wrote the code by hand, please open an issue instead, or let your agent write it.`;
+
+          // What follows "Model used", on the same line or the next one.
+          function modelIn(body) {
+            const lines = body.replace(/<!--[\s\S]*?(-->|$)/g, '').split(/\r?\n/).filter((line) => line.trim());
+            const clean = (text) => text.replace(/^[\s>*_`:-]+|[\s*_`.]+$/g, '');
+            for (const [i, line] of lines.entries()) {
+              const found = /^[\s>#*_-]*models?[ \t]+used\b(.*)$/i.exec(line);
+              if (!found) continue;
+              const next = lines[i + 1] ?? '';
+              const model = clean(found[1]) || (/^\s*#/.test(next) ? '' : clean(next));
+              const isNone = /^(none|no|not|n\/?a|nothing|human|me|myself|i|by hand|hand|manual(ly)?|unknown|tbd|todo)\b/i.test(model);
+              const isVague = /^(yes|(an? )?(ai|llm|agent|model)( agent| model)?)$/i.test(model);
+              if (/\p{L}/u.test(model) && !isNone && !isVague) return model;
+            }
+            return '';
+          }
+
+          async function api(method, path, body) {
+            const answer = await fetch(`${API}/repos/${REPOSITORY}/${path}`, {
+              method, body: body && JSON.stringify(body),
+              headers: { accept: 'application/vnd.github+json', authorization: `Bearer ${TOKEN}` },
+            });
+            if (!answer.ok) throw new Error(`${method} ${path}: ${answer.status}`);
+            return answer.json();
+          }
+
+          async function main() {
+            const hasModel = Boolean(modelIn(BODY ?? ''));
+            console.log(hasModel ? 'The description names a model.' : 'The description names no model.');
+            if (STATE === 'open' && !hasModel) {
+              await api('PATCH', `pulls/${NUMBER}`, { state: 'closed' });
+              await api('POST', `issues/${NUMBER}/comments`, { body: COMMENT });
+            } else if (STATE === 'closed' && hasModel) {
+              // One that a person closed stays closed.
+              const { closed_by: by } = await api('GET', `issues/${NUMBER}`);
+              if (by?.login === 'github-actions[bot]') await api('PATCH', `pulls/${NUMBER}`, { state: 'open' });
+            }
+          }
+          main().catch((error) => { console.error(error); process.exit(1); });
