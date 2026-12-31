@@ -815,7 +815,7 @@ for (const [kind, name] of Object.entries({
   test(name, async (t) => {
     await go(t, `grok?${kind}`);
     await t.page.mouse.click(...await middle(t, '#bot'));
-    await t.page.locator('[aria-label="Message CEO of corp"]').waitFor();
+    await t.page.locator('[aria-label="Message Example bot"]').waitFor();
     if (kind === 'over') await t.shot(t.page, 'grok-bot');
     await useMic(t, '#mic');
     await until(async () => (await t.page.evaluate(() => window.texts())).at(-1) === 'Hello from Verenu.', 'the text');
