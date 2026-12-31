@@ -10,7 +10,7 @@ function behind(width, height, margin) {
   const right = innerWidth - margin;
   const dark = getComputedStyle(document.documentElement).colorScheme.includes('dark') && matchMedia('(prefers-color-scheme: dark)').matches;
   const at = (/** @type {number} */ x, /** @type {number} */ y) => document.elementsFromPoint(x, y)
-    .map((el) => getComputedStyle(el).backgroundColor).find((color) => color.startsWith('rgb(')) ?? (dark ? '#121212' : '#fff');
+    .map((el) => getComputedStyle(el).backgroundColor).find((color) => !/^rgba\(|\//.test(color)) ?? (dark ? '#121212' : '#fff');
   return [at(right - width, 1), at(right, 1), at(right - width, height), at(right, height)];
 }
 

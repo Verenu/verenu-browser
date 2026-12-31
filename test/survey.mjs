@@ -114,21 +114,17 @@ async function survey(url) {
     result.leftAlone = frames.flatMap((f) => f.leftAlone);
     result.boxes = frames.flatMap((f) => f.boxes);
     const button = visibleButton(frames) && await settledButton(page);
-    const box = result.boxes[0];
-    if (!button && !box) {
+    if (!button) {
       await page.screenshot({ path: join(out, `${new URL(url).host}.png`) });
-      return { ...result, insertion: 'no text box' };
+      return { ...result, insertion: 'no button to press' };
     }
-    result.by = button ? 'button' : 'command';
     const toggle = async () => {
-      if (!button) return browser.command(page);
       await page.mouse.move(...center(button.rect), { steps: 5 });
       await until(() => browser.ops().includes('ready'), 'ready', 3000).catch(() => {});
       await sleep(100);
       await page.mouse.down();
       await page.mouse.up();
     };
-    if (!button) await page.mouse.click(...center(box.rect));
     await toggle();
     result.started = await until(() => browser.ops().includes('status'), 'start', 3000).catch(() => false);
     result.siteAlsoStarted = await siteDictations(page) > 0;
@@ -140,7 +136,6 @@ async function survey(url) {
     }
     result.insertion = result.after?.count === 1 ? 'landed once' : result.after?.count > 1 ? 'landed in more than one place' : 'not found in the box';
     await page.screenshot({ path: join(out, `${new URL(url).host}.png`) });
-    if (!button) return result;
 
     await page.close();
     browser.control({ running: false });
@@ -165,7 +160,7 @@ for (const url of process.argv.slice(2)) {
   writeFileSync(join(out, `${new URL(url).host}.json`), `${JSON.stringify(result, null, 1)}\n`);
   console.log(`\n${url}\n  buttons: ${result.buttons?.map((b) => `${b.html}${b.visible ? '' : ' (hidden)'}`).join('\n           ') || 'none'}`);
   console.log(`  boxes: ${result.boxes?.length ?? 0}, left alone: ${result.leftAlone?.length ?? 0}`);
-  console.log(`  ${result.error ?? `${result.by ?? ''}: ${result.insertion}${result.siteAlsoStarted ? ', and the site started too' : ''}`}`);
+  console.log(`  ${result.error ?? `${result.insertion}${result.siteAlsoStarted ? ', and the site started too' : ''}`}`);
   if (result.siteWorksWithoutVerenu) console.log(`  without Verenu the site ${result.siteWorksWithoutVerenu}`);
   for (const page of browser.context.pages().slice(1)) await page.close().catch(() => {});
 }

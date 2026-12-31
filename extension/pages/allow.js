@@ -15,7 +15,7 @@ $('yes').addEventListener('click', async () => {
     $('message').textContent = 'Your browser did not allow it, so nothing changed.';
     return;
   }
-  await (site ? request('decide', { key: site.origin, decision: 'on' }) : request('change', { change: { all: true } }));
+  await (site ? request('decide', { key: site.origin, decision: 'on' }) : request('all', { on: true }));
   window.close();
 });
 $('no').addEventListener('click', () => window.close());

@@ -14,11 +14,6 @@
       <label for="site">Turn on for <strong id="host"></strong></label>
       <input id="site" type="checkbox" role="switch">
     </div>
-    <div class="row">
-      <label for="mic-here">Microphone in its text boxes</label>
-      <input id="mic-here" type="checkbox" role="switch">
-    </div>
-    <button id="dictate">Dictate into the text box</button>
   </section>
   <section>
     <fieldset>
@@ -28,22 +23,10 @@
     </fieldset>
     <p id="tradeoff" class="mute">With "All sites" you are never asked again, so a bad site could disguise its button and get the text of what you say.</p>
   </section>
-  <section>
-    <div class="row">
-      <label for="mic">Microphone in text boxes that have none</label>
-      <input id="mic" type="checkbox" role="switch">
-    </div>
-    <div class="row">
-      <span id="shortcut-name">Start and stop with</span>
-      <button id="shortcut" aria-describedby="shortcut-help"></button>
-    </div>
-    <p id="shortcut-help" class="mute" role="status" hidden></p>
-  </section>
   <section id="list-section" hidden>
     <h2>Your choices</h2>
     <ul id="list"></ul>
   </section>
-  <script src="../content/keys.js"></script>
   <script type="module" src="popup.js"></script>
 </body>
 </html>

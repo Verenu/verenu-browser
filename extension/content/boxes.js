@@ -1,8 +1,7 @@
 // Finds the text box that belongs to a dictation button, and remembers the
 // caret in it.
 (() => {
-  const { isHold, isVague, parent, shadowOf, siteRule } = globalThis.verenu.detect;
-  const { isToolbarField } = globalThis.verenu.fields;
+  const { buttonsNear, isHold, isVague, parent, shadowOf, siteRule } = globalThis.verenu.detect;
 
   const TEXT_INPUTS = ['text', 'search', 'url', 'tel', 'email', 'number'];
   // These editors take keys in a tiny or transparent element and draw the text elsewhere.
@@ -126,6 +125,14 @@
     return Math.hypot(x, y);
   }
 
+  const SEARCH = /search|\bquery\b|^q$|\bsuch|recherch|\bbusca|pesquis|\bcerca|zoek|szuk|поиск|пошук|検索|搜索|搜尋|검색|بحث|חיפוש/i;
+  /** A small field in an editor's toolbar, such as the font size. A search field is not one. @param {HTMLElement} box */
+  function isToolbarField(box) {
+    if (box.localName !== 'input' || box.getBoundingClientRect().width >= 160) return false;
+    const names = ['name', 'id', 'aria-label', 'placeholder'].map((name) => box.getAttribute(name) ?? '');
+    return /** @type {HTMLInputElement} */ (box).type !== 'search' && box.getAttribute('role') !== 'searchbox' && !names.some((name) => SEARCH.test(name));
+  }
+
   /** @type {HTMLElement | null} */
   let lastFocused = null;
 
@@ -141,13 +148,41 @@
   };
 
   const NEAR = 200;
+  /** So little further away that the user cannot tell which box the button is for. */
+  const AS_NEAR = 40;
   const SHARED_LEVELS = 6;
+
+  /** Does another dictation button belong to this box, more than `button` does? @param {HTMLElement} box @param {Element} button */
+  function hasOwnButton(box, button) {
+    const frame = frameOf(box);
+    const at = rectOf(frame);
+    return buttonsNear(frame).some((other) => {
+      if (other === button || other.contains(button) || button.contains(other)) return false;
+      for (let node = parent(other); node; node = parent(node)) {
+        // Its closest container with the box is one that `button` is not in.
+        if (!holds(node, frame)) continue;
+        if (!holds(node, button)) return true;
+        const closer = gap(rectOf(button), at) - gap(rectOf(other), at);
+        // Between two buttons, a box belongs to the one that follows it.
+        return Math.abs(closer) > 8 ? closer > 0 : follows(other, frame) && !follows(button, frame);
+      }
+      return false;
+    });
+  }
+  /** @param {Element} el @param {Element} box */
+  const follows = (el, box) => Boolean(box.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
+  /** Like `contains`, out of shadow roots and frames too. @param {Node} outer @param {Node | null} node */
+  function holds(outer, node) {
+    while (node && node !== outer) node = parent(node);
+    return Boolean(node);
+  }
 
   /**
    * The box for a button:
    *   1. the site rule, if there is one
-   *   2. among the boxes that share the button's closest container, the one
-   *      last focused, else the nearest
+   *   2. among the boxes that share the button's closest container, and have
+   *      no dictation button of their own, the one last focused, else the
+   *      nearest. The last focused one must be about as near as the nearest
    *   3. except that a last focused editor near the button wins over small
    *      inputs in the toolbar, such as a font size field. A search field with
    *      its own button is not one of those.
@@ -169,15 +204,17 @@
     };
     const boxes = [...collect(topDocument())].map((box) => ({ box, level: levelOf(box) }));
     const closest = Math.min(...boxes.map((b) => b.level));
-    const candidates = boxes.filter((b) => b.level === closest).map((b) => b.box);
-    if (!candidates.length) return null;
+    const shared = boxes.filter((b) => b.level === closest).map((b) => b.box);
+    if (!shared.length) return null;
 
     const at = rectOf(button);
     const distance = (/** @type {Element} */ box) => gap(at, rectOf(frameOf(box)));
+    const free = shared.length > 1 ? shared.filter((box) => !hasOwnButton(box, button)) : shared;
+    const candidates = free.length ? free : shared;
     if (isHold(button) && candidates.every((b) => distance(b) >= NEAR)) return null;
     if (closest > SHARED_LEVELS && candidates.every((b) => distance(b) >= NEAR) && isVague(button)) return null;
     if (lastFocused && isUsable(lastFocused)) {
-      if (candidates.includes(lastFocused)) return lastFocused;
+      if (candidates.includes(lastFocused) && distance(lastFocused) < Math.min(...candidates.map(distance)) + AS_NEAR) return lastFocused;
       if (lastFocused.localName !== 'input' && candidates.every(isToolbarField) && distance(lastFocused) < NEAR) return lastFocused;
     }
     return candidates.reduce((best, box) => (distance(box) < distance(best) ? box : best));
@@ -199,23 +236,28 @@
 
   /**
    * A box as chosen when dictation starts. Pages replace elements while the
-   * user talks, so `current` finds it again when the text arrives.
-   * @param {HTMLElement} box @param {Element | null} button
+   * user talks, so `current` finds it again when the text arrives. A box that
+   * was already there next to it is another one, and never gets the text.
+   * @param {HTMLElement} box @param {Element} button
    */
   function remember(box, button) {
     const range = rangeIn(box)?.cloneRange() ?? null;
     const place = rectOf(frameOf(box));
+    const others = new WeakSet(collect(topDocument()));
     const same = ['id', 'name', 'data-testid', 'aria-label', 'placeholder'].filter((a) => box.getAttribute(a));
     return {
       range,
       current() {
-        if (isUsable(box)) return box;
-        const boxes = [...collect(topDocument())].filter((b) => b.localName === box.localName);
-        const twin = boxes.find((b) => same.length && same.every((a) => b.getAttribute(a) === box.getAttribute(a)));
-        if (twin) return twin;
-        if (button?.isConnected) return boxFor(button);
-        const near = boxes.filter((b) => gap(place, rectOf(frameOf(b))) < NEAR);
-        return near.sort((a, b) => gap(place, rectOf(a)) - gap(place, rectOf(b)))[0] ?? null;
+        const now = [...collect(topDocument())];
+        if (now.includes(box)) return box;
+        const fresh = now.filter((b) => !others.has(b));
+        const away = (/** @type {Element} */ b) => gap(place, rectOf(frameOf(b)));
+        const twins = fresh.filter((b) => b.localName === box.localName && same.length && same.every((a) => b.getAttribute(a) === box.getAttribute(a)));
+        if (twins.length) return twins.reduce((best, b) => (away(b) < away(best) ? b : best));
+        const byButton = button.isConnected ? boxFor(button) : null;
+        if (byButton && fresh.includes(byButton)) return byButton;
+        // It must be where the old one was.
+        return fresh.find((b) => b.localName === box.localName && !away(b)) ?? null;
       },
     };
   }

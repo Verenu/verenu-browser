@@ -50,22 +50,16 @@
     current.timer = setInterval(place, 200);
   }
 
-  /** An element of ours in the page, with a shadow root that the page cannot open. @param {string} css */
-  function attach(css) {
+  function create() {
     const host = document.createElement('div');
     host.style.setProperty('all', 'initial', 'important');
     const root = host.attachShadow({ mode: 'closed' });
     const sheet = new CSSStyleSheet();
-    sheet.replaceSync(css);
+    sheet.replaceSync(CSS);
     root.adoptedStyleSheets = [sheet];
     // Everything outside an open modal dialog ignores clicks.
     const dialog = [...document.querySelectorAll('dialog:modal')].at(-1);
     (dialog ?? document.documentElement).append(host);
-    return { host, root };
-  }
-
-  function create() {
-    const { host, root } = attach(CSS);
     const note = document.createElement('div');
     note.setAttribute('role', 'status');
     note.popover = 'manual';
@@ -81,5 +75,5 @@
     current = null;
   }
 
-  globalThis.verenu.indicator = { show, hide, attach, owns: (/** @type {Element} */ el) => el === current?.host };
+  globalThis.verenu.indicator = { show, hide };
 })();

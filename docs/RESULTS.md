@@ -1,6 +1,6 @@
 # Test results
 
-Written by `npm run results`. 510 of 510 checks passed, in Chromium with a fake Verenu host.
+Written by `npm run results`. 507 of 507 checks passed, in Chromium with a fake Verenu host.
 
 ## Text boxes
 
@@ -154,9 +154,13 @@ replaces the box and with it the undo history.
 | host crashes while recording | pass |
 | Verenu quits while recording | pass |
 | access revoked while recording | pass |
-| nothing heard | pass |
+| nothing heard: only Verenu's pill says it | pass |
+| too short: only Verenu's pill says it | pass |
+| too quiet: only Verenu's pill says it | pass |
+| could not transcribe: only Verenu's pill says it | pass |
 | slow result: we wait, and show nothing | pass |
 | after an update, open pages work again, and only once | pass |
+| a click faster than Verenu can answer is taken, and given back if Verenu is closed | pass |
 
 ## Text box
 
@@ -173,8 +177,6 @@ replaces the box and with it the undo history.
 | box became read-only: offers Copy | pass |
 | box disappeared: offers Copy | pass |
 | text is never treated as HTML | pass |
-| keyboard command in a page without a button | pass |
-| keyboard command without a text box | pass |
 | bare microphone far from any box: left to the site | pass |
 | box in a closed drawer | pass |
 | box beside the visible part of its panel | pass |
@@ -182,40 +184,6 @@ replaces the box and with it the undo history.
 | box in a faded out panel | pass |
 | drawer that closes while recording: offers Copy | pass |
 | button in a dialog over a link | pass |
-| right box: the search field next to its own button | pass |
-
-## Microphone in the text box
-
-| Case | Result |
-|---|---|
-| appears on focus, dictates, stops, and goes on blur | pass |
-| dark page | pass |
-| only on fields for running text | pass |
-| beside a crowded box: clear of text and buttons | pass |
-| no free place: stays away | pass |
-| in the padding of a search field | pass |
-| full-page editor: gives way to the text, for good | pass |
-| follows scrolling and resizing | pass |
-| does not flicker while typing | pass |
-| stays away where the site has a button, also after the site hides it | pass |
-| goes when the site shows its button later | pass |
-| editor in an iframe | pass |
-| Verenu closed: says so, and the microphone stays | pass |
-| off for this site and for everywhere, at once | pass |
-| no message to Verenu until it is pressed | pass |
-
-## Shortcut
-
-| Case | Result |
-|---|---|
-| starts and stops, and the page sees none of it | pass |
-| Escape cancels | pass |
-| held down, it starts once | pass |
-| in an editor iframe | pass |
-| keys without a code, as input methods send them, reach the page | pass |
-| without a text box | pass |
-| on a site that is off, the page gets the keys | pass |
-| changed in the popup, and turned off | pass |
 
 ## All sites
 
@@ -246,14 +214,47 @@ replaces the box and with it the undo history.
 |---|---|
 | Duet, "Press and hold to record": click, and click again | pass |
 | Duet, "Press and hold to record": hold | pass |
-| Duet, "Press and hold to record": finish and cancel in Verenu's pill, the shortcut and Escape | pass |
-| Duet, "Press and hold to record": the call stays the site's, and we add no microphone | pass |
+| Duet, "Press and hold to record": finish and cancel in Verenu's pill, and Escape | pass |
+| Duet, "Press and hold to record": the call stays the site's | pass |
 | Duet, "Press and hold to record": Verenu closed, the site gets the real press | pass |
 | normal box, "Dictate": click, and click again | pass |
 | normal box, "Dictate": hold | pass |
-| normal box, "Dictate": finish and cancel in Verenu's pill, the shortcut and Escape | pass |
-| normal box, "Dictate": the call stays the site's, and we add no microphone | pass |
+| normal box, "Dictate": finish and cancel in Verenu's pill, and Escape | pass |
+| normal box, "Dictate": the call stays the site's | pass |
 | normal box, "Dictate": Verenu closed, the site gets the real press | pass |
+
+## Several boxes
+
+| Case | Result |
+|---|---|
+| Claude Duet with a side chat: main microphone, click | pass |
+| Claude Duet with a side chat: main microphone, hold | pass |
+| Claude Duet with a side chat: side microphone, click | pass |
+| Claude Duet with a side chat: side microphone, hold | pass |
+| all in one container: main microphone, click | pass |
+| all in one container: main microphone, hold | pass |
+| all in one container: side microphone, click | pass |
+| all in one container: side microphone, hold | pass |
+| panel with a see-through color over a link: main microphone, click | pass |
+| panel with a see-through color over a link: main microphone, hold | pass |
+| panel with a see-through color over a link: side microphone, click | pass |
+| panel with a see-through color over a link: side microphone, hold | pass |
+| panel that opens later: main microphone, click | pass |
+| panel that opens later: main microphone, hold | pass |
+| panel that opens later: side microphone, click | pass |
+| panel that opens later: side microphone, hold | pass |
+| the panel closes while recording: offers Copy, and the main box stays empty | pass |
+| the panel draws its box anew while recording | pass |
+
+## Grok
+
+| Case | Result |
+|---|---|
+| bot chat, reached without a page load | pass |
+| its button starts on press | pass |
+| its bar floats over a link in the chat | pass |
+| its box is far from the button | pass |
+| its button has a muted color | pass |
 
 ## Tabs that were already open
 
@@ -283,10 +284,6 @@ replaces the box and with it the undo history.
 | button that became another one is not pressed for the user | pass |
 | page that stops our copy: the message stays | pass |
 | document.open() while recording: cancelled | pass |
-| made-up shortcut and clicks on our microphone do nothing | pass |
-| our microphone made see-through | pass |
-| our microphone moved under the pointer | pass |
-| the page cannot look into our microphone | pass |
 
 ## Our own windows
 
@@ -304,7 +301,7 @@ replaces the box and with it the undo history.
 
 111 pages, visited once each on 2026-12-26 in headless Chromium: signed out, with a new profile and a fake Verenu host. The page's
 microphone calls were stubbed. Nothing was submitted. "Command" means that the page had no button to press, so the
-keyboard command was used.
+keyboard command was used. That command no longer exists; those rows still show that the text box takes the text.
 
 **Measured** says when. "before" rows (76) were measured before the last changes to detection, text boxes and insertion, and
 were not repeated. "after" rows (35) were repeated with them. A timeout or a blocked page is not a pass.

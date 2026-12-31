@@ -1,8 +1,7 @@
 // Which sites may use Verenu, and where the content scripts run.
-import { settings } from './settings.js';
 
 const ALL_SITES = ['https://*/*', 'http://*/*'];
-const SCRIPTS = ['rules', 'detect', 'fields', 'boxes', 'insert', 'indicator', 'mic', 'keys', 'main'].map((name) => `content/${name}.js`);
+const SCRIPTS = ['rules', 'detect', 'boxes', 'insert', 'indicator', 'main'].map((name) => `content/${name}.js`);
 
 /**
  * The key a decision is stored under. A frame from another origin is its own
@@ -36,7 +35,7 @@ export async function decisionFor({ key, origin, top }) {
   return known[key] ?? (known[origin] === 'off' ? 'off' : await isAllSites() ? 'on' : 'ask');
 }
 
-/** Scripts stay in open tabs after the user took the permission back, or after one dictation from the popup. @param {{origin: string}} site */
+/** Scripts stay in open tabs after the user took the permission back. @param {{origin: string}} site */
 export const isGranted = ({ origin }) => {
   const { protocol, hostname } = new URL(origin);
   return chrome.permissions.contains({ origins: [`${protocol}//${hostname}/*`] });
@@ -65,7 +64,12 @@ async function granted() {
 }
 
 /** The user chose "All sites", and the browser still allows it. */
-export const isAllSites = async () => (await settings()).all && chrome.permissions.contains({ origins: ALL_SITES });
+export async function isAllSites() {
+  const { settings } = await chrome.storage.local.get('settings');
+  return Boolean(/** @type {any} */ (settings)?.all) && chrome.permissions.contains({ origins: ALL_SITES });
+}
+/** @param {boolean} all */
+export const setAllSites = (all) => chrome.storage.local.set({ settings: { all } });
 
 let syncing = Promise.resolve();
 /** Makes the registered content scripts match the granted origins. */
@@ -82,7 +86,7 @@ async function register() {
 }
 
 /** Puts the scripts in a tab that is already open. Running them twice is harmless. @param {number} tabId */
-export async function inject(tabId) {
+async function inject(tabId) {
   await chrome.scripting.executeScript({ target: { tabId, allFrames: true }, files: SCRIPTS, injectImmediately: true }).catch(() => {});
 }
 

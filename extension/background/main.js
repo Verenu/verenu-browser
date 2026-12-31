@@ -1,6 +1,5 @@
 import * as connection from './connection.js';
-import { answer, dictate, runningIn } from './dictation.js';
-import { change, setMicOn, settings } from './settings.js';
+import { answer, dictate } from './dictation.js';
 import * as sites from './sites.js';
 
 /** Our own pages, as opposed to content scripts. @param {chrome.runtime.MessageSender | undefined} sender */
@@ -8,19 +7,12 @@ const isOurPage = (sender) => sender?.id === chrome.runtime.id && sender.origin 
 
 /** What a content script may ask. The answers hold no secrets: a page's process could read them. @type {Record<string, (sender: chrome.runtime.MessageSender, message: any) => Promise<unknown>>} */
 const SCRIPT_REQUESTS = {
-  /** What a click on the site's button should do now. `early`: no button is in sight yet. */
+  /** What a click on the site's button should do now. `early`: the user is not at a button yet, so Verenu is not contacted. */
   mode: async (sender, { early }) => {
     const site = sites.siteOf(sender);
     const decision = site && await sites.isGranted(site) ? await sites.decisionFor(site) : 'off';
-    if (!site || decision === 'off' || (decision === 'ask' && (early || await sites.isPaused(site.top)))) return { decision: 'off' };
-    return { decision, state: await connection.readiness() };
-  },
-  /** What this frame needs for the shortcut and our own microphone. Does not contact Verenu. */
-  settings: async (sender) => {
-    const site = sites.siteOf(sender);
-    if (!site || !await sites.isGranted(site) || await sites.decisionFor(site) === 'off') return { shortcut: null, mic: false };
-    const { shortcut, mic, micOff } = await settings();
-    return { shortcut, mic: mic && !micOff.includes(site.top) };
+    if (!site || decision === 'off' || (decision === 'ask' && await sites.isPaused(site.top))) return { decision: 'off' };
+    return early ? { decision } : { decision, state: await connection.readiness() };
   },
 };
 
@@ -32,11 +24,9 @@ const PAGE_REQUESTS = {
   },
   connect: () => connection.connect(),
   disconnect: () => connection.disconnect(),
-  sites: async () => ({ ...await settings(), sites: await sites.sites(), all: await sites.isAllSites() }),
+  sites: async () => ({ sites: await sites.sites(), all: await sites.isAllSites() }),
   decide: ({ key, decision }) => sites.decide(key, decision),
-  change: ({ change: changes }) => change(changes),
-  mic: ({ origin, on }) => setMicOn(origin, on),
-  dictate: ({ tabId }) => dictateIn(tabId),
+  all: ({ on }) => sites.setAllSites(on),
 };
 
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
@@ -49,18 +39,6 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
 chrome.runtime.onConnect.addListener((port) => {
   if (isOurPage(port.sender)) answer(port);
   else if (port.name === 'dictation' && port.sender?.id === chrome.runtime.id && port.sender.tab) dictate(port);
-});
-
-/** Starts in the focused text box, or stops if this tab is dictating. @param {number} tabId */
-async function dictateIn(tabId) {
-  const active = runningIn(tabId);
-  if (!active) await sites.inject(tabId);
-  const target = active ? { frameId: active.sender?.frameId } : {};
-  await chrome.tabs.sendMessage(tabId, { type: 'dictate' }, target).catch(() => {});
-}
-
-chrome.commands.onCommand.addListener((command, tab) => {
-  if (command === 'dictate' && tab?.id) dictateIn(tab.id);
 });
 
 /** Open pages follow what the user changes at once. */

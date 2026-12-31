@@ -98,6 +98,14 @@
     return shown.trim();
   }
 
+  /**
+   * The classes that can name a thing. Not those that only say how it looks, or how it would look while it records:
+   * `text-muted-foreground`, `data-[recording]:bg-blue`. Icon sets do write `i-lucide:mic`.
+   * @param {string} classes
+   */
+  const naming = (classes) => classes.split(/\s+/)
+    .filter((c) => /^(i-|icon-\[)/.test(c) || !/[:[\](){}/]|^(text|bg|border|fill|stroke|ring|from|via|to|color)-(\w+-)?muted\b|\bmuted-(foreground|text|color)/i.test(c)).join(' ');
+
   /** @param {Element} el @returns {Facts} */
   function factsOf(el) {
     const parts = [el, ...[...el.querySelectorAll(':not(select, option, input)')].slice(0, 24)];
@@ -105,7 +113,7 @@
     let icon = false;
     for (const part of parts) {
       for (const a of ['id', 'class', 'name', 'icon', 'data-testid', 'data-test-id', 'data-icon', 'data-action', 'href', 'xlink:href', 'src']) {
-        const value = part.getAttribute(a);
+        const value = a === 'class' ? naming(part.getAttribute(a) ?? '') : part.getAttribute(a);
         if (value && value.length < 400 && !(a === 'href' && part.localName === 'a')) ids.push(value.replace(/^.*\/(?=[^/]+$)/, ''));
       }
       if (part.localName === 'path') icon ||= ICON_PATHS.has(pathStart(part.getAttribute('d') ?? ''));
@@ -202,6 +210,12 @@
     return opacityOf(button) > 0.25;
   }
 
+  /** Of a computed color, in any notation: `rgb(1, 2, 3)`, `rgba(1, 2, 3, 0.5)`, `oklch(1 0 0 / 0.5)`. @param {string} color */
+  function alphaOf(color) {
+    const alpha = /^rgba\(.*,\s*([\d.e-]+)\)$|\/\s*([\d.e-]+)\)$/.exec(color);
+    return alpha ? Number(alpha[1] ?? alpha[2]) : 1;
+  }
+
   /** @param {Element} el how much of it shows, or 0 if a filter, mask or clip makes that unclear */
   function opacityOf(el) {
     let opacity = 1;
@@ -215,19 +229,23 @@
 
   /**
    * No other control shows through the button at this point. Looks down until
-   * something hides what is below, such as a dialog. A finger gives no sign that
+   * something hides what is below, such as a dialog or a bar over a chat. A finger gives no sign that
    * the button just jumped there, so for touch nothing may be below at all.
    * @param {Element} button @param {number} x @param {number} y @param {boolean} touch
    */
   function isOnTop(button, x, y, touch) {
     const around = new Set();
     for (let node = /** @type {Node | null} */ (button); node; node = parent(node)) around.add(node);
+    let through = 1;
     for (const el of document.elementsFromPoint(x, y)) {
       if (el instanceof HTMLFormElement) continue;
       if (!around.has(el) && !button.contains(el) && el.matches(`${BUTTON}, label, video, iframe`)) return false;
       if (touch) continue;
-      const { backgroundColor, clipPath, maskImage } = getComputedStyle(el);
-      if (backgroundColor.startsWith('rgb(') && clipPath === 'none' && maskImage === 'none' && opacityOf(el) === 1) return true;
+      const { backgroundColor, backdropFilter, clipPath, maskImage } = getComputedStyle(el);
+      if (clipPath !== 'none' || maskImage !== 'none') continue;
+      const shows = opacityOf(el);
+      through *= 1 - alphaOf(backgroundColor) * shows;
+      if (through < 0.1 || (shows === 1 && Number(/blur\((\d+)/.exec(backdropFilter)?.[1]) >= 4)) return true;
     }
     return true;
   }
@@ -261,5 +279,5 @@
     return [...found];
   }
 
-  globalThis.verenu.detect = { judge, buttonFrom, buttonsNear, deepestAt, isHold, isOnTop, isVague, isVisible, opacityOf, parent, shadowOf, siteRule };
+  globalThis.verenu.detect = { judge, buttonFrom, buttonsNear, deepestAt, isHold, isOnTop, isVague, isVisible, parent, shadowOf, siteRule };
 })();

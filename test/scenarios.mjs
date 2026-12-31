@@ -55,7 +55,7 @@ const noConfirmWindow = (t) => assert(!t.browser.context.pages().some((p) => p.u
 /** Chooses something in the popup that the browser did not allow yet. The test copy has every permission, so the popup is told otherwise. */
 async function allowWindow(t, choice) {
   const popup = await t.browser.popup(t.page);
-  await popup.locator('#shortcut').getByText('Ctrl').waitFor();
+  await popup.locator('#status').getByText('Connected').waitFor();
   await popup.evaluate(() => { chrome.permissions.contains = async () => false; });
   await popup.locator(choice).click().catch(closedWhileClicking);
   const allow = await until(() => t.browser.context.pages().find((p) => p.url().includes('/allow.html')), 'our window');
@@ -177,8 +177,7 @@ test('Enter and Space on the button', async (t) => {
 test('touch', async (t) => {
   await go(t, 'field?textarea');
   await t.page.touchscreen.tap(...await point(t.page, 'box'));
-  await until(() => t.browser.ops().includes('ready'), 'ready');
-  await sleep(80);
+  await sleep(200);
   await t.page.touchscreen.tap(...await point(t.page, 'mic'));
   await recording(t.browser, t.page);
   await t.page.touchscreen.tap(...await point(t.page, 'mic'));
@@ -264,8 +263,7 @@ test('a held press while recording stops once', async (t) => {
 test('held with a finger', async (t) => {
   await go(t, 'field?textarea');
   await t.page.touchscreen.tap(...await point(t.page, 'box'));
-  await until(() => t.browser.ops().includes('ready'), 'ready');
-  await sleep(80);
+  await sleep(200);
   const [x, y] = await point(t.page, 'mic');
   const cdp = await t.browser.context.newCDPSession(t.page);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
@@ -324,12 +322,16 @@ for (const [name, during, says] of [
     }
   });
 }
-test('nothing heard', async (t) => {
-  t.browser.control({ result: 'no_speech' });
-  await go(t, 'field?textarea');
-  await dictate(t.browser, t.page);
-  await pillSays(t, 'heard no speech');
-});
+for (const [name, result] of Object.entries({ 'nothing heard': 'no_speech', 'too short': 'too_short', 'too quiet': 'too_quiet', 'could not transcribe': 'transcription_failed' })) {
+  test(`${name}: only Verenu's pill says it`, async (t) => {
+    t.browser.control({ result });
+    await go(t, 'field?textarea');
+    await dictate(t.browser, t.page);
+    await until(async () => !await phase(t.browser, t.page), 'the end');
+    await sleep(200);
+    equal([await pill(t.browser, t.page), await text(t.page)], [null, ''], 'message and text');
+  });
+}
 test('slow result: we wait, and show nothing', async (t) => {
   t.browser.control({ processing: 1500 });
   await go(t, 'field?textarea');
@@ -350,6 +352,26 @@ test('after an update, open pages work again, and only once', async (t) => {
   await dictate(t.browser, t.page);
   await until(async () => await text(t.page) === 'Hello from Verenu.', 'the text');
   equal(t.browser.ops().filter((op) => op === 'start').length, 1, 'starts');
+});
+
+test('a click faster than Verenu can answer is taken, and given back if Verenu is closed', async (t) => {
+  for (const running of [true, false]) {
+    t.browser.control({ running, readyDelay: 1500 });
+    await go(t, 'field?textarea');
+    await t.page.mouse.click(...await point(t.page, 'box'));
+    await sleep(200);
+    await press(t.page);
+    if (running) {
+      await recording(t.browser, t.page);
+      await press(t.page);
+      await until(async () => await text(t.page) === 'Hello from Verenu.', 'the text');
+    } else {
+      await siteTookIt(t);
+      await pillSays(t, 'Verenu is closed');
+    }
+    equal((await site(t.page)).dictations, running ? 0 : 1, 'site clicks');
+    await t.page.close();
+  }
 });
 
 group = 'Text box';
@@ -445,21 +467,6 @@ test('text is never treated as HTML', async (t) => {
     await t.page.close();
   }
 });
-test('keyboard command in a page without a button', async (t) => {
-  await go(t, 'field?none');
-  await t.page.mouse.click(...await point(t.page, 'box'));
-  await t.browser.command(t.page);
-  await recording(t.browser, t.page);
-  await t.browser.command(t.page);
-  await until(async () => await text(t.page) === 'Hello from Verenu.', 'the text');
-});
-test('keyboard command without a text box', async (t) => {
-  await go(t, 'field?none');
-  await t.browser.command(t.page);
-  await pillSays(t, 'Click in a text box first');
-  await never(t, 'start', 100);
-});
-
 for (const [layout, name] of Object.entries({
   far: 'bare microphone far from any box: left to the site', drawer: 'box in a closed drawer', clipped: 'box beside the visible part of its panel', folded: 'box in a folded panel', faded: 'box in a faded out panel',
 })) {
@@ -483,307 +490,6 @@ test('button in a dialog over a link', async (t) => {
   await go(t, 'toolbar?dialog');
   await dictate(t.browser, t.page);
   await until(async () => await text(t.page) === 'Hello from Verenu.|', 'the text');
-});
-
-test('right box: the search field next to its own button', async (t) => {
-  await go(t, 'mic?search');
-  await t.page.mouse.click(...await point(t.page, 'box'));
-  await dictate(t.browser, t.page);
-  await until(async () => await text(t.page) === '|Hello from Verenu.', 'the text in the search field');
-});
-
-/** Our own microphone in the text box, or null. */
-async function ownMic(t) {
-  const frames = await t.browser.inContentScript(t.page, () => {
-    for (const el of document.querySelectorAll('div')) {
-      const button = chrome.dom.openOrClosedShadowRoot(el)?.querySelector('[popover]:not([role]) button');
-      if (!button) continue;
-      const { x, y, width, height } = button.getBoundingClientRect();
-      return { x, y, width, height, name: button.ariaLabel, title: button.title, className: button.className };
-    }
-    return null;
-  });
-  return frames.find((f) => f.value)?.value ?? null;
-}
-const waitForMic = (t) => until(() => ownMic(t), 'our microphone');
-const noMic = async (t, wait = 500) => {
-  await sleep(wait);
-  equal(await ownMic(t), null, 'our microphone');
-};
-const focusBox = async (t) => t.page.mouse.click(...await point(t.page, 'box'));
-const pressMic = async (t) => {
-  const { x, y, width, height } = await waitForMic(t);
-  await t.page.mouse.click(x + width / 2, y + height / 2);
-};
-/** Asserts that the microphone touches none of these. */
-async function clearOf(t, selector) {
-  const mic = await waitForMic(t);
-  const hits = await t.page.evaluate(([m, s]) => [...document.querySelectorAll(s)].filter((el) => {
-    const range = document.createRange();
-    range.selectNodeContents(el);
-    const rects = el.matches('p, b') ? [...range.getClientRects()] : [el.getBoundingClientRect()];
-    return rects.some((r) => r.width && r.right > m.x && r.left < m.x + m.width && r.bottom > m.y && r.top < m.y + m.height);
-  }).map((el) => el.outerHTML.slice(0, 60)), [mic, selector]);
-  equal(hits, [], 'under the microphone');
-}
-const SHORTCUT = 'Control+Alt+d';
-
-group = 'Microphone in the text box';
-test('appears on focus, dictates, stops, and goes on blur', async (t) => {
-  await go(t, 'mic?plain');
-  const before = await t.page.evaluate(() => JSON.stringify([document.body.scrollHeight, document.getElementById('box').getBoundingClientRect()]));
-  await noMic(t, 300);
-  await focusBox(t);
-  equal((await waitForMic(t)).name, 'Dictate with Verenu', 'name');
-  equal(await t.page.evaluate(() => JSON.stringify([document.body.scrollHeight, document.getElementById('box').getBoundingClientRect()])), before, 'layout');
-  await clearOf(t, 'textarea');
-  await t.shot(t.page, 'mic-light');
-  await t.page.evaluate(() => { window.seen.length = 0; });
-  await sleep(450);
-  await pressMic(t);
-  await recording(t.browser, t.page);
-  equal((await ownMic(t)).name, 'Stop dictating', 'name while recording');
-  await t.shot(t.page, 'mic-recording');
-  await pressMic(t);
-  await until(async () => await text(t.page) === 'Hello from Verenu.', 'the text');
-  equal(await t.page.evaluate(() => [window.seen, document.activeElement.id]), [[], 'box'], 'page events and focus');
-  equal((await waitForMic(t)).name, 'Dictate with Verenu', 'name afterwards');
-  await t.page.mouse.click(5, 5);
-  await until(async () => !await ownMic(t), 'the microphone to go');
-});
-test('dark page', async (t) => {
-  await go(t, 'mic?dark');
-  await focusBox(t);
-  equal((await waitForMic(t)).className, 'dark', 'look');
-  await t.shot(t.page, 'mic-dark');
-});
-test('only on fields for running text', async (t) => {
-  await go(t, 'fields');
-  const wrong = [];
-  for (const [i, [html, want]] of (await t.page.evaluate('rows')).entries()) {
-    await t.page.locator('.row').nth(i).evaluate((row) => { document.activeElement?.blur(); row.scrollIntoView({ block: 'center' }); row.querySelector('.f:not(label), input').focus(); });
-    await (want ? waitForMic(t).catch(() => {}) : sleep(320));
-    if (Boolean(await ownMic(t)) !== want) wrong.push(html);
-  }
-  equal(wrong, [], 'wrong');
-});
-test('beside a crowded box: clear of text and buttons', async (t) => {
-  await go(t, 'mic?crowded');
-  await focusBox(t);
-  await clearOf(t, 'button, p, textarea');
-  await t.shot(t.page, 'mic-crowded');
-});
-test('no free place: stays away', async (t) => {
-  await go(t, 'mic?full');
-  await focusBox(t);
-  await noMic(t);
-});
-test('in the padding of a search field', async (t) => {
-  await go(t, 'mic?padded');
-  await focusBox(t);
-  await clearOf(t, 'button');
-  const { x, width } = await waitForMic(t);
-  const right = await t.page.evaluate(() => document.getElementById('box').getBoundingClientRect().right);
-  assert(x > right - 40 && x + width < right, `it is at ${x}`);
-});
-test('full-page editor: gives way to the text, for good', async (t) => {
-  await go(t, 'mic?editor');
-  await focusBox(t);
-  await waitForMic(t);
-  await t.page.evaluate(() => window.model.set('x'.repeat(8000)));
-  await until(async () => !await ownMic(t), 'the microphone to go');
-  await t.page.evaluate(() => window.model.set('short'));
-  await noMic(t, 1500);
-});
-test('follows scrolling and resizing', async (t) => {
-  await go(t, 'mic?scroller');
-  await focusBox(t);
-  const offset = async () => {
-    const mic = await ownMic(t);
-    const r = await t.page.evaluate(() => { const { right, bottom } = document.getElementById('box').getBoundingClientRect(); return [right, bottom]; });
-    return mic && [Math.round(mic.x - r[0]), Math.round(mic.y - r[1])];
-  };
-  await waitForMic(t);
-  const start = await offset();
-  await t.page.evaluate(() => { document.getElementById('scroller').scrollTop = 60; scrollTo(0, 40); });
-  await until(async () => JSON.stringify(await offset()) === JSON.stringify(start), 'it to follow the scrolling', 300);
-  await t.page.evaluate(() => { document.getElementById('box').style.width = '300px'; });
-  await until(async () => JSON.stringify(await offset()) === JSON.stringify(start), 'it to follow the resizing', 600);
-  await t.page.evaluate(() => { document.getElementById('scroller').scrollTop = 600; });
-  await until(async () => !await ownMic(t), 'it to go with the box', 2500);
-  await t.page.evaluate(() => { document.getElementById('scroller').scrollTop = 0; });
-  await waitForMic(t);
-});
-test('does not flicker while typing', async (t) => {
-  await go(t, 'mic?plain');
-  await focusBox(t);
-  await waitForMic(t);
-  await t.page.evaluate(() => {
-    window.changes = 0;
-    new MutationObserver((list) => { window.changes += list.length; }).observe(document.documentElement, { childList: true });
-  });
-  const { x, y } = await ownMic(t);
-  await t.page.keyboard.type('Some words that I type here, for longer than a second.', { delay: 30 });
-  equal([await t.page.evaluate(() => window.changes), (await ownMic(t)).x, (await ownMic(t)).y], [0, x, y], 'changes and place');
-});
-test('stays away where the site has a button, also after the site hides it', async (t) => {
-  await go(t, 'mic?swap');
-  await focusBox(t);
-  await noMic(t);
-  await t.page.keyboard.type('text');
-  await noMic(t, 1300);
-});
-test('goes when the site shows its button later', async (t) => {
-  await go(t, 'mic?late');
-  await focusBox(t);
-  await waitForMic(t);
-  await t.page.evaluate(() => window.addMic());
-  await until(async () => !await ownMic(t), 'the microphone to go');
-});
-test('editor in an iframe', async (t) => {
-  await go(t, 'mic?frame');
-  await focusBox(t);
-  await clearOf(t, 'iframe');
-  await sleep(450);
-  await pressMic(t);
-  await recording(t.browser, t.page);
-  await pressMic(t);
-  await until(async () => await text(t.page) === 'Hello from Verenu.', 'the text');
-});
-test('Verenu closed: says so, and the microphone stays', async (t) => {
-  t.browser.control({ running: false });
-  await go(t, 'mic?plain');
-  await focusBox(t);
-  await waitForMic(t);
-  await sleep(450);
-  await pressMic(t);
-  await pillSays(t, 'Verenu is closed');
-  equal((await waitForMic(t)).name, 'Dictate with Verenu', 'name');
-});
-test('off for this site and for everywhere, at once', async (t) => {
-  await go(t, 'mic?plain');
-  await focusBox(t);
-  await waitForMic(t);
-  const popup = await t.browser.popup(t.page);
-  for (const id of ['#mic-here', '#mic']) {
-    await popup.bringToFront();
-    await popup.locator(id).uncheck();
-    await until(async () => !await ownMic(t), `the microphone to go after ${id}`);
-    await popup.locator(id).check();
-    await t.page.bringToFront();
-    await waitForMic(t);
-  }
-  equal((await t.browser.stored('settings')).micOff, [], 'sites without it');
-  await popup.locator('#site').uncheck();
-  await until(async () => !await ownMic(t), 'the microphone to go with the site');
-});
-test('no message to Verenu until it is pressed', async (t) => {
-  await go(t, 'mic?plain');
-  await focusBox(t);
-  await waitForMic(t);
-  equal(t.browser.ops(), [], 'requests');
-});
-
-group = 'Shortcut';
-test('starts and stops, and the page sees none of it', async (t) => {
-  await go(t, 'mic?plain');
-  await focusBox(t);
-  await sleep(200);
-  await t.page.evaluate(() => { window.seen.length = 0; });
-  await t.page.keyboard.press(SHORTCUT);
-  await recording(t.browser, t.page);
-  await t.page.keyboard.press(SHORTCUT);
-  await until(async () => await text(t.page) === 'Hello from Verenu.', 'the text');
-  equal((await t.page.evaluate(() => window.seen)).filter((e) => /d$/i.test(e) && !/(Control|Alt)$/.test(e)), [], 'page events');
-  await t.page.keyboard.type('d');
-  equal(await text(t.page), 'Hello from Verenu.d', 'the key by itself');
-});
-test('Escape cancels', async (t) => {
-  await go(t, 'mic?plain');
-  await focusBox(t);
-  await sleep(200);
-  await t.page.keyboard.press(SHORTCUT);
-  await recording(t.browser, t.page);
-  await t.page.keyboard.press('Escape');
-  await until(() => t.browser.ops().includes('cancel'), 'cancel');
-  equal(await text(t.page), '', 'text');
-});
-test('held down, it starts once', async (t) => {
-  await go(t, 'mic?plain');
-  await focusBox(t);
-  await sleep(200);
-  await t.page.keyboard.down('Control');
-  await t.page.keyboard.down('Alt');
-  for (let i = 0; i < 6; i++) await t.page.keyboard.down('d');
-  await recording(t.browser, t.page);
-  await never(t, 'stop');
-  equal(await text(t.page), '', 'text');
-  for (const key of ['d', 'Alt', 'Control']) await t.page.keyboard.up(key);
-});
-test('in an editor iframe', async (t) => {
-  await go(t, 'mic?frame');
-  await focusBox(t);
-  await sleep(200);
-  await t.page.keyboard.press(SHORTCUT);
-  await recording(t.browser, t.page);
-  await t.page.keyboard.press(SHORTCUT);
-  await until(async () => await text(t.page) === 'Hello from Verenu.', 'the text');
-});
-test('keys without a code, as input methods send them, reach the page', async (t) => {
-  await go(t, 'mic?plain');
-  await focusBox(t);
-  await sleep(200);
-  const cdp = await t.browser.context.newCDPSession(t.page);
-  await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'é', text: 'é' });
-  await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'é' });
-  equal(await text(t.page), 'é', 'text');
-  const seen = await t.page.evaluate(() => window.seen);
-  assert(seen.includes('keydown é') && seen.includes('keyup é'), `the page saw ${seen}`);
-});
-test('without a text box', async (t) => {
-  await go(t, 'mic?plain');
-  await t.page.mouse.click(5, 5);
-  await sleep(200);
-  await t.page.keyboard.press(SHORTCUT);
-  await pillSays(t, 'Click in a text box first');
-  await never(t, 'start', 100);
-});
-test('on a site that is off, the page gets the keys', async (t) => {
-  await t.browser.store({ sites: { [t.base]: 'off' } });
-  await go(t, 'mic?plain');
-  await focusBox(t);
-  await sleep(200);
-  await t.page.keyboard.press(SHORTCUT);
-  await never(t, 'start');
-  assert((await t.page.evaluate(() => window.seen)).includes('keydown d'), 'the page did not get the key');
-});
-test('changed in the popup, and turned off', async (t) => {
-  await go(t, 'mic?plain');
-  const popup = await t.browser.popup(t.page);
-  const button = popup.locator('#shortcut');
-  await popup.locator('#shortcut').getByText('Ctrl+Alt+D').waitFor();
-  await button.click();
-  await popup.keyboard.press('Control+c');
-  await popup.locator('#shortcut-help').getByText('Use two of').waitFor();
-  await t.shot(popup, 'popup-shortcut');
-  await popup.keyboard.press('Escape');
-  await button.getByText('Ctrl+Alt+D').waitFor();
-  await button.click();
-  await popup.keyboard.press('Alt+Shift+k');
-  await button.getByText('Alt+Shift+K').waitFor();
-  await t.page.bringToFront();
-  await focusBox(t);
-  await sleep(200);
-  await t.page.keyboard.press(SHORTCUT);
-  await never(t, 'start');
-  await t.page.keyboard.press('Alt+Shift+k');
-  await recording(t.browser, t.page);
-  await t.page.keyboard.press('Escape');
-  await popup.bringToFront();
-  await button.click();
-  await popup.keyboard.press('Backspace');
-  await button.getByText('No shortcut').waitFor();
-  equal((await t.browser.stored('settings')).shortcut, null, 'saved');
 });
 
 group = 'All sites';
@@ -831,16 +537,13 @@ test('without the browser\'s permission the choice does not count', async (t) =>
 });
 test('permission taken back: open pages stop at once', async (t) => {
   await withAll(t);
-  await go(t, 'mic?plain');
-  await focusBox(t);
-  await waitForMic(t);
+  await go(t, 'field?textarea');
+  await approach(t.browser, t.page);
   const sw = await t.browser.worker();
   await sw.evaluate(() => { globalThis.realContains = chrome.permissions.contains; chrome.permissions.contains = async () => false; chrome.permissions.onRemoved.dispatch({ origins: [] }); });
   try {
-    await until(async () => !await ownMic(t), 'our microphone to go');
-    await t.page.keyboard.press(SHORTCUT);
-    await go(t, 'field?textarea');
-    await click(t);
+    await sleep(200);
+    await press(t.page);
     await siteTookIt(t);
     await never(t, 'start', 100);
     noConfirmWindow(t);
@@ -852,7 +555,7 @@ test('popup: choose it, turn one site off, and go back', async (t) => {
   await t.browser.store({ sites: {} });
   await go(t, 'field?textarea');
   const popup = await t.browser.popup(t.page);
-  await popup.locator('#shortcut').getByText('Ctrl').waitFor();
+  await popup.locator('#status').getByText('Connected').waitFor();
   assert(await popup.locator('#ask').isChecked(), '"Ask on each site" is not the default');
   await popup.locator('#all').click();
   await until(async () => (await t.browser.stored('settings'))?.all, 'the choice');
@@ -923,10 +626,6 @@ test('closing the question gives the click back and decides nothing', async (t) 
   await press(t.page);
   await until(async () => (await site(t.page)).dictations === 2, 'the site to get the second click');
   noConfirmWindow(t);
-  // The user can still ask for it.
-  await t.page.mouse.click(...await point(t.page, 'box'));
-  await t.browser.command(t.page);
-  await confirmWindow(t);
 });
 test('question about a very long name', async (t) => {
   const ask = await t.browser.context.newPage();
@@ -991,7 +690,7 @@ for (const [kind, name] of Object.entries({ duet: 'Duet, "Press and hold to reco
     await landed(t);
     await untouched(t);
   });
-  test(`${name}: finish and cancel in Verenu's pill, the shortcut and Escape`, async (t) => {
+  test(`${name}: finish and cancel in Verenu's pill, and Escape`, async (t) => {
     await go(t, `claude?${kind}`);
     for (const during of ['user_cancel', 'escape', 'user_stop']) {
       t.browser.control({ during });
@@ -1003,22 +702,10 @@ for (const [kind, name] of Object.entries({ duet: 'Duet, "Press and hold to reco
       if (during !== 'user_stop') equal(await text(t.page), '', `text after ${during}`);
     }
     await landed(t);
-    t.browser.control();
-    await t.page.close(); // The harness finds a tab by its address.
-    await go(t, `claude?${kind}`);
-    await t.page.mouse.click(...await point(t.page, 'box'));
-    await sleep(200);
-    await t.page.keyboard.press(SHORTCUT);
-    await recording(t.browser, t.page);
-    await t.page.keyboard.press(SHORTCUT);
-    await landed(t);
     await untouched(t);
   });
-  test(`${name}: the call stays the site's, and we add no microphone`, async (t) => {
+  test(`${name}: the call stays the site's`, async (t) => {
     await go(t, `claude?${kind}`);
-    await t.page.mouse.click(...await point(t.page, 'box'));
-    await sleep(500);
-    assert(!await ownMic(t), 'our microphone is there as well');
     const [x, y] = await point(t.page, 'call');
     await t.page.mouse.move(x, y, { steps: 4 });
     await sleep(200);
@@ -1036,6 +723,107 @@ for (const [kind, name] of Object.entries({ duet: 'Duet, "Press and hold to reco
     await pillSays(t, 'Verenu is closed');
     equal((await site(t.page)).events, ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'], 'site events');
     await never(t, 'start', 100);
+  });
+}
+
+group = 'Several boxes';
+const lands = async (t, want) => {
+  let got;
+  await until(async () => (got = JSON.stringify(await t.page.evaluate(() => window.texts()))) === JSON.stringify(want), 'the text').catch(() => {});
+  equal(await t.page.evaluate(() => window.texts()), want, 'boxes');
+  equal(await t.page.evaluate(() => window.own), 0, 'recordings of the site');
+};
+/** The middle of an element on the page. */
+const middle = async (t, selector) => t.page.locator(selector).boundingBox().then((b) => [b.x + b.width / 2, b.y + b.height / 2]);
+async function useMic(t, selector, held = false) {
+  await t.page.mouse.move(...await middle(t, selector), { steps: 3 });
+  await until(() => t.browser.ops().includes('ready'), 'a ready check');
+  await sleep(60);
+  await t.page.mouse.down();
+  if (held) {
+    await recording(t.browser, t.page);
+    await sleep(500);
+  } else {
+    await t.page.mouse.up();
+    await recording(t.browser, t.page);
+    await t.page.mouse.move(...await middle(t, selector));
+    await t.page.mouse.down();
+  }
+  await t.page.mouse.up();
+}
+for (const layout of ['duet', 'flat', 'clear', 'late']) {
+  const about = { duet: 'Claude Duet with a side chat', flat: 'all in one container', clear: 'panel with a see-through color over a link', late: 'panel that opens later' }[layout];
+  for (const side of [false, true]) {
+    for (const held of [false, true]) {
+      test(`${about}: ${side ? 'side' : 'main'} microphone, ${held ? 'hold' : 'click'}`, async (t) => {
+        for (const focus of ['#main-box', '#side-box']) {
+          for (const typed of ['', 'Typed.']) {
+            t.browser.clearLog();
+            await go(t, `several?${layout}`);
+            if (layout === 'late') await t.page.evaluate(() => window.openPanel());
+            // The main button gives way to "Send" once there is text.
+            const own = side ? '#side-box' : '#main-box';
+            if (typed && (side || focus !== own)) await t.page.locator(focus).fill(typed);
+            await t.page.mouse.click(...await middle(t, focus));
+            if (layout === 'duet' && side && typed) await t.shot(t.page, 'duet-side-chat');
+            await useMic(t, side ? '#side-mic' : '#main-mic', held);
+            const before = typed && (side || focus !== own) ? typed : '';
+            const spoken = 'Hello from Verenu.';
+            const inMain = focus === '#main-box' ? before : '';
+            const inSide = focus === '#side-box' ? before : '';
+            const added = (old) => (old ? `${old} ${spoken}` : spoken);
+            await lands(t, side ? [inMain, added(inSide)] : [added(inMain), inSide]);
+            await t.page.close();
+          }
+        }
+      });
+    }
+  }
+}
+test('the panel closes while recording: offers Copy, and the main box stays empty', async (t) => {
+  await go(t, 'several?duet');
+  await t.page.mouse.move(...await middle(t, '#side-mic'), { steps: 3 });
+  await sleep(200);
+  await t.page.mouse.down();
+  await t.page.mouse.up();
+  await recording(t.browser, t.page);
+  await t.page.evaluate(() => document.getElementById('panel').remove());
+  t.browser.control({ during: 'user_stop' });
+  await t.page.mouse.move(...await middle(t, '#main-mic'));
+  await t.page.mouse.down();
+  await t.page.mouse.up();
+  await pillSays(t, 'Copy text');
+  equal(await t.page.evaluate(() => window.texts()), [''], 'boxes');
+});
+test('the panel draws its box anew while recording', async (t) => {
+  await go(t, 'several?duet');
+  await t.page.mouse.move(...await middle(t, '#side-mic'), { steps: 3 });
+  await sleep(200);
+  await t.page.mouse.down();
+  await t.page.mouse.up();
+  await recording(t.browser, t.page);
+  await t.page.evaluate(() => { const el = document.getElementById('side-box'); el.replaceWith(el.cloneNode()); });
+  await t.page.mouse.down();
+  await t.page.mouse.up();
+  await lands(t, ['', 'Hello from Verenu.']);
+});
+
+group = 'Grok';
+for (const [kind, name] of Object.entries({
+  bot: 'bot chat, reached without a page load', press: 'its button starts on press', over: 'its bar floats over a link in the chat', far: 'its box is far from the button', muted: 'its button has a muted color',
+})) {
+  test(name, async (t) => {
+    await go(t, `grok?${kind}`);
+    await t.page.mouse.click(...await middle(t, '#bot'));
+    await t.page.locator('[aria-label="Message CEO of corp"]').waitFor();
+    if (kind === 'over') await t.shot(t.page, 'grok-bot');
+    await useMic(t, '#mic');
+    await until(async () => (await t.page.evaluate(() => window.texts())).at(-1) === 'Hello from Verenu.', 'the text');
+    equal(await t.page.evaluate(() => window.own), 0, 'recordings of the site');
+    t.browser.clearLog();
+    await t.page.mouse.click(...await middle(t, '#voice'));
+    await never(t, 'start');
+    equal(await t.page.evaluate(() => window.calls), 1, 'voice chats');
   });
 }
 
@@ -1137,7 +925,7 @@ test('focus moved to the button while the user types', async (t) => {
 test('button that jumps under a finger', async (t) => {
   await go(t, 'hostile?moving');
   await t.page.touchscreen.tap(...await point(t.page, 'box'));
-  await until(() => t.browser.ops().includes('ready'), 'ready');
+  await sleep(200);
   const at = await point(t.page, 'mic');
   await t.page.evaluate(() => window.jump());
   await t.page.touchscreen.tap(...at);
@@ -1179,43 +967,6 @@ test('document.open() while recording: cancelled', async (t) => {
   await recording(t.browser, t.page);
   await t.page.evaluate(() => { document.open(); document.write('<button aria-label="Dictate">x</button>'); document.close(); });
   await until(() => t.browser.ops().includes('cancel'), 'the cancel');
-});
-
-test('made-up shortcut and clicks on our microphone do nothing', async (t) => {
-  await go(t, 'mic?plain');
-  await focusBox(t);
-  await waitForMic(t);
-  await sleep(450);
-  await t.page.evaluate(() => {
-    const keys = { key: 'd', code: 'KeyD', ctrlKey: true, altKey: true, bubbles: true, composed: true };
-    for (const type of ['keydown', 'keypress', 'keyup']) document.activeElement.dispatchEvent(new KeyboardEvent(type, keys));
-    const host = document.documentElement.querySelector(':scope > div');
-    const { x, y } = document.activeElement.getBoundingClientRect();
-    for (const type of ['pointerdown', 'pointerup', 'click']) host.dispatchEvent(new PointerEvent(type, { bubbles: true, composed: true, isPrimary: true, clientX: x, clientY: y, detail: 1 }));
-    host.click();
-  });
-  await never(t, 'start');
-});
-for (const [name, trick] of Object.entries({
-  'our microphone made see-through': () => { document.documentElement.querySelector(':scope > div').style.cssText = 'opacity:.01'; },
-  'our microphone moved under the pointer': () => { document.getElementById('box').style.marginLeft = '30px'; },
-})) {
-  test(name, async (t) => {
-    await go(t, 'mic?plain');
-    await focusBox(t);
-    await waitForMic(t);
-    await sleep(700);
-    await t.page.evaluate(trick);
-    if (name.includes('moved')) await sleep(230);
-    await pressMic(t);
-    await never(t, 'start');
-  });
-}
-test('the page cannot look into our microphone', async (t) => {
-  await go(t, 'mic?plain');
-  await focusBox(t);
-  await waitForMic(t);
-  equal(await t.page.evaluate(() => { const host = document.documentElement.querySelector(':scope > div'); return [host.shadowRoot, host.innerHTML, typeof window.verenu]; }), [null, '', 'undefined'], 'seen');
 });
 
 group = 'Our own windows';
@@ -1310,8 +1061,7 @@ test('popup: its corners take the color of the website behind them, short and ta
   await t.page.evaluate((top) => {
     document.body.append(Object.assign(document.createElement('div'), { style: `position: fixed; inset: ${top}px 0 0; background: rgb(1, 2, 3)` }));
   }, short.height + 20);
-  await popup.locator('#shortcut').click();
-  await popup.evaluate(() => { document.body.style.paddingBottom = '120px'; });
+  await popup.evaluate(() => { document.body.style.minHeight = `${document.body.offsetHeight + 104}px`; });
   await until(async () => (await got()).behind.split('rgb(1, 2, 3)').length === 3, 'the new colors');
   await t.browser.store({ sites: { [t.base]: 'off' } });
   await popup.reload();

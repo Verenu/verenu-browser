@@ -5,20 +5,21 @@
   const V = globalThis.verenu;
   if (V.running) return;
   V.running = true;
-  const { detect, boxes, indicator, mic } = V;
+  const { detect, boxes, indicator } = V;
 
   /** What the service worker last said: 'on', 'ask' (needs the user's yes first) or 'off'. */
   let mode = 'off';
-  /** Whether Verenu could dictate then: 'ready', or why not. */
+  /** Whether Verenu could dictate at `stateAt`: 'ready', or why not. */
   let state = '';
-  let modeAt = -Infinity;
+  let stateAt = -Infinity;
   let askedAt = -Infinity;
-  const MODE_MAX_AGE = 60_000;
+  let decidedAt = -Infinity;
+  const STATE_MAX_AGE = 60_000;
 
   /**
    * @typedef {object} Dictation
    * @property {'starting' | 'recording' | 'processing'} phase
-   * @property {Element | null} button null when started by our own microphone, the shortcut, the keyboard command or the popup
+   * @property {Element} button
    * @property {ReturnType<typeof boxes.remember>} box
    * @property {() => DOMRect} anchor
    * @property {chrome.runtime.Port} port
@@ -35,7 +36,6 @@
     listeners.abort();
     clearInterval(hoverTimer);
     indicator.hide();
-    mic.remove();
     return false;
   }
 
@@ -48,37 +48,22 @@
     }
   }
 
-  /** @param {number} [maxAge] @param {boolean} [early] only asks Verenu on sites the user already allowed */
+  /** Asks what a press would do. @param {number} [maxAge] @param {boolean} [early] the user is not at a button yet: only asks for the site's choice */
   async function refreshMode(maxAge = 2000, early = false) {
-    if (performance.now() - askedAt < maxAge || document.visibilityState !== 'visible') return;
-    askedAt = performance.now();
+    if (performance.now() - (early ? decidedAt : askedAt) < maxAge || document.visibilityState !== 'visible') return;
+    decidedAt = performance.now();
+    if (!early) askedAt = decidedAt;
     try {
-      ({ decision: mode, state = '' } = (await chrome.runtime.sendMessage({ type: 'mode', early })).value);
+      const { value } = await chrome.runtime.sendMessage({ type: 'mode', early });
+      mode = value.decision;
+      if (early) return;
+      state = value.state ?? '';
+      stateAt = performance.now();
     } catch {
       mode = 'off';
-    }
-    modeAt = performance.now();
-    if (early && mode === 'off') askedAt = -Infinity;
-  }
-
-  /** @type {Shortcut | null} */
-  let shortcut = null;
-  let loaded = false;
-  /** Asks for the shortcut and whether to show our microphone. Not before the user does something here. */
-  async function load(again = false) {
-    if (loaded && !again) return;
-    loaded = true;
-    try {
-      const { value } = await chrome.runtime.sendMessage({ type: 'settings' });
-      shortcut = value.shortcut;
-      mic.configure({ mic: value.mic && isOutermost(), hint: shortcut ? V.keys.label(shortcut) : '' });
-    } catch {
-      loaded = false;
+      decidedAt = -Infinity;
     }
   }
-  /** In same-origin frames the outermost script does the dictating: only there is room for the pill. */
-  const isOutermost = () => boxes.topDocument() === document;
-  const outermost = () => /** @type {typeof globalThis} */ (/** @type {unknown} */ (boxes.topDocument().defaultView)).verenu;
 
   /** The dictation button under an event. Any surprise from the page means "not ours". @param {Event} event */
   function buttonOf(event) {
@@ -99,7 +84,6 @@
   /** @type {{button: Element, rect: DOMRect, since: number} | null} */
   let hover = null;
   let pointer = { x: -1, y: -1 };
-  let touched = false;
   /** @type {Element | null} the last one under the pointer inside a shadow root */
   let innermost = null;
 
@@ -115,13 +99,7 @@
     // Let go where we could not see it, such as over another window.
     if (e.type === 'pointermove' && !e.buttons && press?.held) letGo();
     pointer = { x: e.clientX, y: e.clientY };
-    touched = e.pointerType === 'touch';
   });
-  on(['focusin', 'focusout'], () => {
-    load();
-    outermost()?.wake?.();
-  });
-  on(['scroll', 'resize'], mic.reposition);
   /** What the user moved the focus to with the keyboard. @type {Element | null} */
   let tabbedTo = null;
   on(['keyup'], (e) => {
@@ -129,22 +107,21 @@
   });
   /** @param {any} e */
   function hovering(e) {
-    load();
+    refreshMode(Infinity, true);
     boxes.rememberFocus();
     const button = buttonOf(e);
     clearInterval(hoverTimer);
     if (!button) {
       if (e.type !== 'focusin') hover = null;
-      // A finger does not hover, so get ready when the user goes to a text box.
-      else if (touched && boxes.focused()) refreshMode(30_000, true);
       return;
     }
     if (e.type !== 'focusin') {
       const rect = button.getBoundingClientRect();
-      const samePlace = hover && Math.abs(hover.rect.x - rect.x) + Math.abs(hover.rect.y - rect.y) < 4;
-      // The button came to the pointer, not the pointer to the button.
-      const arrived = pointer.x >= rect.left && pointer.x <= rect.right && pointer.y >= rect.top && pointer.y <= rect.bottom;
-      hover = { button, rect, since: samePlace && hover ? hover.since : arrived ? performance.now() : -Infinity };
+      const { x, y } = pointer;
+      const isAt = (/** @type {DOMRect} */ r) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+      // The page may replace a button that the pointer is on. Otherwise the button came to the pointer, not the pointer to it.
+      const stayed = hover && (isAt(hover.rect) || Math.abs(hover.rect.x - rect.x) + Math.abs(hover.rect.y - rect.y) < 4);
+      hover = { button, rect, since: stayed && hover ? hover.since : isAt(rect) ? performance.now() : -Infinity };
     }
     refreshMode();
     hoverTimer = setInterval(() => {
@@ -157,9 +134,8 @@
 
   /** A button we would use, if Verenu can dictate. */
   const isForUs = (/** @type {Element} */ button) => {
-    const fresh = performance.now() - modeAt < MODE_MAX_AGE && mode !== 'off';
     const movedUnderPointer = hover && performance.now() - hover.since < 500;
-    return fresh && !movedUnderPointer && detect.isVisible(button) && Boolean(boxes.boxFor(button));
+    return mode !== 'off' && !movedUnderPointer && detect.isVisible(button) && Boolean(boxes.boxFor(button));
   };
 
   /**
@@ -202,17 +178,15 @@
   /** @param {Event} event */
   function begin(event) {
     const at = performance.now();
-    if (mic.button && mic.owns(/** @type {Element} */ (event.composedPath()[0]))) {
-      press = { button: mic.button, rect: mic.button.getBoundingClientRect(), taken: true, at };
-      return;
-    }
     const button = buttonOf(event) ?? sameButton(event);
     let wanted = false;
     try {
       wanted = Boolean(button && (dictation || (isForUs(button) && isDeliberate(button, event))));
     } catch {}
-    const taken = wanted && Boolean(dictation || state === 'ready');
-    press = { button, rect: button?.getBoundingClientRect() ?? null, taken, at, problem: wanted && !taken ? state : '' };
+    // On a site that is on, a press can come before Verenu answered. `start` gives it back if Verenu cannot.
+    const known = at - stateAt < STATE_MAX_AGE && state;
+    const taken = wanted && Boolean(dictation || known === 'ready' || (!known && mode === 'on'));
+    press = { button, rect: button?.getBoundingClientRect() ?? null, taken, at, problem: wanted && !taken && known ? known : '' };
   }
   /** The site gets the press as it is. We only say why Verenu did not take it. */
   function explain() {
@@ -229,7 +203,7 @@
     return detect.isOnTop(button, event.clientX, event.clientY, /** @type {any} */ (event).pointerType === 'touch');
   }
   /** While we record, the site may relabel the button we started from. @param {Event} event */
-  const sameButton = (event) => (dictation?.button && event.composedPath().includes(dictation.button) ? dictation.button : null);
+  const sameButton = (event) => (dictation && event.composedPath().includes(dictation.button) ? dictation.button : null);
 
   /** @param {Event} event */
   function swallow(event) {
@@ -281,26 +255,12 @@
   });
   on(['keydown'], (e) => {
     cancelOnEscape(e);
-    load();
-    if (V.keys.matches(shortcut, e)) {
-      heldKey = e.code;
-      if (!e.repeat) outermost()?.toggle?.();
-    } else if (!e.repeat) heldKey = '';
-    // Held down, it repeats. The site gets none of it.
-    if (heldKey && heldKey === e.code) return swallow(e);
     if (e.key !== 'Enter' && e.key !== ' ') return;
     if (!e.repeat) {
       begin(e);
       if (press?.taken && press.button) activate(press.button);
     }
     if (press?.taken) swallow(e);
-  });
-  /** The shortcut's key while it is down. Input methods send keys without a code, so '' must not match. */
-  let heldKey = '';
-  on(['keyup'], (e) => {
-    if (!heldKey || e.code !== heldKey) return;
-    heldKey = '';
-    swallow(e);
   });
   on(['keypress', 'keyup'], (e) => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
@@ -319,7 +279,7 @@
 
   // --- Dictating ---
 
-  /** @type {Record<string, string>} */
+  /** Only what Verenu's own pill cannot say. @type {Record<string, string>} */
   const MESSAGES = {
     not_installed: 'Verenu does not know this extension yet. Open the extension and choose Connect.',
     not_running: 'Verenu is closed. Open it and try again.',
@@ -329,49 +289,41 @@
     busy: 'Verenu is already recording.',
     not_ready: 'Verenu is not ready to dictate. Open Verenu to finish setup.',
     lost: 'Verenu closed before it was done. Please dictate again.',
-    client_gone: 'Verenu lost contact with Chrome and stopped recording.',
-    too_short: 'That was too short.',
-    too_quiet: 'That was too quiet. Check your microphone.',
-    no_speech: 'Verenu heard no speech.',
-    transcription_failed: 'Verenu could not transcribe that.',
-    capture_failed: 'Verenu could not use the microphone.',
+    client_gone: 'Verenu lost contact with the browser and stopped recording.',
     failed: 'Something went wrong in Verenu.',
-    no_box: 'Click in a text box first.',
   };
-  /** The user did these, so there is nothing to tell them. */
-  const SILENT = ['cancelled_by_user', 'cancelled_by_app', 'declined'];
+  /** The user did these, or Verenu's own pill says them. */
+  const SILENT = ['cancelled_by_user', 'cancelled_by_app', 'declined', 'no_speech', 'too_short', 'too_quiet', 'transcription_failed', 'capture_failed'];
 
   /** @param {Element} button */
   function activate(button) {
     if (dictation) stop();
-    else if (button !== mic.button) start(button);
-    else if (mic.isDeliberate()) start(null);
+    else start(button);
   }
 
-  /** @param {Element | null} button */
+  /** @param {Element} button */
   function start(button) {
-    const box = button ? boxes.boxFor(button) : boxes.focused();
-    const rect = (button ?? (box && boxes.frameOf(box)) ?? document.documentElement).getBoundingClientRect();
-    if (!box) return button ? replay(button, rect) : say('no_box', () => rect);
+    const box = boxes.boxFor(button);
+    const rect = button.getBoundingClientRect();
+    if (!box) return replay(button, rect);
     let last = rect;
-    /** Above the box as well as the button, so that the pill does not hide the text. */
+    /** Above the box as well as the button, so that a message does not hide the text. */
     const anchor = () => {
-      const near = button?.isConnected ? button.getBoundingClientRect() : last;
+      const near = button.isConnected ? button.getBoundingClientRect() : last;
       last = near;
       const area = boxes.frameOf(box);
       if (!area.isConnected || (area.ownerDocument !== document && boxes.topDocument() !== document)) return near;
       const over = boxes.rectOf(area);
       if (over.height > innerHeight / 2) return near;
-      const ours = mic.button?.getBoundingClientRect() ?? over;
-      const top = Math.min(near.top, over.top, ours.top);
-      return new DOMRect(near.left, top, near.width, Math.max(near.bottom, over.bottom, ours.bottom) - top);
+      const top = Math.min(near.top, over.top);
+      return new DOMRect(near.left, top, near.width, Math.max(near.bottom, over.bottom) - top);
     };
     /** @type {chrome.runtime.Port} */
     let port;
     try {
       port = chrome.runtime.connect({ name: 'dictation' });
     } catch {
-      return button && replay(button, rect);
+      return replay(button, rect);
     }
     indicator.hide();
     const frame = box.ownerDocument.defaultView;
@@ -390,8 +342,9 @@
       const started = mine.phase !== 'starting';
       end();
       // Nothing was recorded yet, so the site's own dictation can still do it.
-      if (!started && button) replay(button, rect);
-      if (!SILENT.includes(code)) say(code in MESSAGES ? code : 'failed', anchor);
+      if (!started) replay(button, rect);
+      // Once it records, Verenu's pill also says what went wrong inside Verenu.
+      if (!SILENT.includes(code) && !(started && code === 'internal')) say(code in MESSAGES ? code : 'failed', anchor);
     };
     port.onMessage.addListener((/** @type {any} */ message) => {
       if (dictation !== mine) return;
@@ -399,7 +352,7 @@
       else if (message.state === 'asking') mine.asking = true;
       else if (message.state === 'recording' || message.state === 'processing') {
         // Let go before Verenu answered: it is about to stop.
-        if (mine.phase !== 'processing') setPhase(mine, message.state);
+        if (mine.phase !== 'processing') mine.phase = message.state;
       }
       else fail(message.code);
     });
@@ -409,16 +362,10 @@
     });
   }
 
-  /** Verenu's own pill shows this to the user, with a way to stop and to cancel. The page cannot hide it. @param {Dictation} d @param {'recording' | 'processing'} phase */
-  function setPhase(d, phase) {
-    d.phase = phase;
-    mic.setPhase(phase === 'recording' ? 'recording' : 'busy');
-  }
-
   /** @param {boolean} [early] also before Verenu answered. Without it, that is the second half of a double click. */
   function stop(early = false) {
     if (!dictation || !(dictation.phase === 'recording' || (early && dictation.phase === 'starting'))) return;
-    setPhase(dictation, 'processing');
+    dictation.phase = 'processing';
     dictation.port.postMessage({ type: 'stop' });
   }
 
@@ -428,7 +375,6 @@
     dictation?.port.disconnect();
     dictation = null;
     indicator.hide();
-    mic.setPhase('');
     refreshMode(0);
   }
   on(['pagehide'], () => dictation && end());
@@ -488,31 +434,15 @@
     target.dispatchEvent(new PointerEvent('click', pointerInit));
   }
 
-  // --- The keyboard command and the popup's button ---
-
-  V.toggle = () => (dictation ? stop() : start(null));
+  /** For the tests. */
   V.phase = () => dictation?.phase ?? '';
-  V.wake = () => {
-    load();
-    mic.update();
-  };
 
   chrome.runtime.onMessage.addListener((message, sender) => {
-    if (sender.id !== chrome.runtime.id) return;
-    if (message.type === 'changed') {
-      mode = 'off';
-      askedAt = -Infinity;
-      if (loaded) load(true);
-    }
-    if (message.type !== 'dictate') return;
-    if (dictation) return stop();
-    const active = document.activeElement;
-    // Every frame gets this message. Only the one that has the caret answers.
-    if (boxes.topDocument() !== document || (!document.hasFocus() && window.parent !== window)) return;
-    if (active?.localName === 'iframe' && !boxes.focused()) return;
-    start(null);
+    if (sender.id !== chrome.runtime.id || message.type !== 'changed') return;
+    const wasUsed = decidedAt > -Infinity;
+    mode = 'off';
+    state = '';
+    decidedAt = askedAt = stateAt = -Infinity;
+    if (wasUsed) refreshMode(0, true);
   });
-
-  // A page can focus its box before this script is there.
-  if (boxes.focused()) load();
 })();

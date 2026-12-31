@@ -86,11 +86,6 @@ export async function launch({ grant = ['https://*/*', 'http://*/*'], sites = {}
         target: { tabId: ${tabId}, allFrames: true }, args: ${JSON.stringify(params)}, func: ${func},
       }).then((run) => run.map((r) => ({ frame: r.frameId, value: r.result })))`);
     },
-    /** What the keyboard command does. Scripts cannot press browser shortcuts. */
-    async command(page) {
-      const sw = await worker();
-      await sw.evaluate((id) => chrome.commands.onCommand.dispatch('dictate', { id }), await tabOf(sw, page));
-    },
     /** The toolbar popup as it looks over `page`. Headless Chromium has no toolbar, so it opens in a tab and is told which tab is active. */
     async popup(page) {
       const id = await tabOf(await worker(), page);
