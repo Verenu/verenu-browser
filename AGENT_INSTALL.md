@@ -58,7 +58,7 @@ every computer. If it is different, stop: these are not the original files.
 1. In Verenu, open **Settings > Integrations > Browser apps**, add the ID above, and check that the browser now says "set up".
 2. In the browser, open the extension and choose **Connect**. If there is no icon, look in the browser's
    extensions menu or behind the button at the end of the address bar.
-3. Verenu shows a code. Compare it with the one in the browser window. Allow it only if both are the same.
+3. Verenu asks about "Mic buttons in Chrome" and shows a code. Compare it with the one in the browser window. Allow it only if both are the same.
 
 ## 5. Choose the sites
 
@@ -93,5 +93,5 @@ do not need a refresh, and the connection and the choices stay.
 
 ## Remove
 
-**User:** remove the extension on the extensions page, then remove "Verenu for Chrome" and its ID under **Settings >
+**User:** remove the extension on the extensions page, then remove "Mic buttons in Chrome" and the ID under **Settings >
 Integrations** in Verenu. After that you can delete the folder, if they agree.
