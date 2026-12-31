@@ -149,3 +149,5 @@ A new editor or widget needs a page in `test/pages`, a line in `test/patterns.mj
 ## License
 
 [MIT](LICENSE). The icons in the test pages have their own licenses, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+<!-- auto-close test -->
