@@ -34,7 +34,7 @@ export async function launch({ grant = ['https://*/*', 'http://*/*'], sites = {}
   const dir = mkdtempSync(join(RESULTS, 'profile-'));
   const profile = join(dir, 'profile');
   const extension = join(dir, 'extension');
-  cpSync(join(HERE, '../extension'), extension, { recursive: true });
+  cpSync(process.env.EXTENSION_DIR ?? join(HERE, '../extension'), extension, { recursive: true });
   const manifest = JSON.parse(readFileSync(join(extension, 'manifest.json'), 'utf8'));
   writeFileSync(join(extension, 'manifest.json'), JSON.stringify({ ...manifest, host_permissions: grant }));
 

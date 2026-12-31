@@ -15,7 +15,11 @@
   const DICTATE = list(rules.DICTATE);
   const MICROPHONE = list(rules.MICROPHONE);
   const NEVER = list(rules.NEVER);
+  const STATE = list(rules.STATE);
   const HOLD = new Set(rules.HOLD.map(words));
+  /** Without the keys at the end: "Hold to speak (Space)". @param {string} label */
+  const withoutKeys = (label) => label.replace(/\s*[([]([^()[\]]+)[)\]]\s*$/, (all, keys) =>
+    (keys.split(/[\s+-]+/).every((/** @type {string} */ key) => /^(ctrl|control|alt|option|shift|cmd|command|meta|win|space|enter|f\d+|[⌘⌥⌃⇧]*.?)$/iu.test(key)) ? '' : all));
   const NOT_HOLD_IDS = rules.NEVER_IDS.filter((id) => id !== ' record');
   const CALL_CONTROLS = list(rules.CALL_CONTROLS);
   const ICON_PATHS = new Set(rules.ICON_PATHS.map(pathStart));
@@ -24,10 +28,12 @@
   /** Is this a dictation button? Pure, so the rules can be unit tested. @param {Facts} facts */
   function judge({ label, text = '', ids = '', icon = false, toggle = false, inCall = false }) {
     const seen = words(text);
-    let name = words(label || text);
+    let name = words(withoutKeys(label || text));
     const id = idWords(ids);
     const starts = (/** @type {string} */ s) => rules.START.includes(s.trim());
     if (starts(name) && (icon || has(id, rules.MIC_IDS))) name = '';
+    // Ant Design's drawing of a microphone is called "audio".
+    if (name === ' audio ' && !text && has(id, rules.MIC_IDS)) name = '';
     if (HOLD.has(name)) return seen.length <= 4 && !inCall && !has(id, NOT_HOLD_IDS);
     if (has(name, NEVER) || (has(seen, NEVER) && !starts(seen))) return false;
     // A question or a sentence about dictation is not a button for it.
@@ -38,7 +44,7 @@
     if (has(id, rules.NEVER_IDS)) return false;
     if (has(id, rules.DICTATE_IDS)) return true;
     if (name.trim() && !has(name, MICROPHONE)) return false;
-    if (toggle || inCall || name.trim().split(' ').length > 4) return false;
+    if (toggle || inCall || STATE.some((state) => name.endsWith(state)) || name.trim().split(' ').length > 4) return false;
     return Boolean(name.trim()) || icon || has(id, rules.MIC_IDS);
   }
 
@@ -146,7 +152,13 @@
       if (outer instanceof Element) area = outer;
     }
     return [...area.querySelectorAll('button, [role=button]')].slice(0, 40)
-      .some((other) => other !== el && has(words(labelOf(other)), CALL_CONTROLS));
+      .some((other) => {
+        if (other === el) return false;
+        const label = labelOf(other);
+        // Of a button with words on it, only a single one such as "Camera". "Leave a comment" is no call.
+        const name = words(label || (other.textContent ?? '').slice(0, 80));
+        return has(name, CALL_CONTROLS) && (Boolean(label) || !name.trim().includes(' '));
+      });
   }
 
   /** @param {Element} el */
@@ -165,7 +177,7 @@
   }
 
   /** Its name only says that it records while it is held. @param {Element} el */
-  const isHold = (el) => HOLD.has(words(labelOf(el)));
+  const isHold = (el) => HOLD.has(words(withoutKeys(labelOf(el))));
   /** Only a microphone says that this is for dictation, no word or id. @param {Element} el */
   function isVague(el) {
     const { button } = siteRule();

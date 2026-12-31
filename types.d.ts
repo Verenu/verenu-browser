@@ -15,7 +15,7 @@ interface RememberedBox { range: Range | null; current(): HTMLElement | null }
 
 declare var verenu: {
   running?: boolean;
-  rules: Record<'DICTATE' | 'MICROPHONE' | 'START' | 'HOLD' | 'NEVER' | 'CALL_CONTROLS' | 'DICTATE_IDS' | 'MIC_IDS' | 'NEVER_IDS' | 'ICON_TEXT' | 'ICON_PATHS', string[]>
+  rules: Record<'DICTATE' | 'MICROPHONE' | 'START' | 'STATE' | 'HOLD' | 'NEVER' | 'CALL_CONTROLS' | 'DICTATE_IDS' | 'MIC_IDS' | 'NEVER_IDS' | 'ICON_TEXT' | 'ICON_PATHS', string[]>
     & { SITES: Record<string, SiteRule> };
   detect: {
     judge(facts: Facts): boolean;

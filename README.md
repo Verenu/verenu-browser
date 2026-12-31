@@ -113,6 +113,7 @@ npm install
 npm run typecheck        # needs tsc-rs; `npx -p typescript tsc -p .` does the same
 npm test                 # unit tests, then all browser tests, with a fake Verenu
 npm run results          # browser tests, and writes docs/RESULTS.md and docs/results.json
+npm run bench            # scores site-like pages; -- --holdout scores the fifth we never tune on
 node test/run.mjs Quill  # only the checks that match
 npm run survey -- https://example.com   # try public sites
 ```

@@ -150,6 +150,8 @@
   const NEAR = 200;
   /** So little further away that the user cannot tell which box the button is for. */
   const AS_NEAR = 40;
+  /** The space between the rows of one form. */
+  const JUST_AS_NEAR = 16;
   const SHARED_LEVELS = 6;
 
   /** Does another dictation button belong to this box, more than `button` does? @param {HTMLElement} box @param {Element} button */
@@ -186,7 +188,8 @@
    *   3. except that a last focused editor near the button wins over small
    *      inputs in the toolbar, such as a font size field. A search field with
    *      its own button is not one of those.
-   * A button that only shows a microphone needs a box close by, or it may be for anything.
+   * A button that only shows a microphone needs a box close by or in the same part of the page, or it may be for
+   * anything. Of two boxes that are as near, the one for more text wins over a title or a search field.
    * @param {Element} button @returns {HTMLElement | null}
    */
   function boxFor(button) {
@@ -212,12 +215,15 @@
     const free = shared.length > 1 ? shared.filter((box) => !hasOwnButton(box, button)) : shared;
     const candidates = free.length ? free : shared;
     if (isHold(button) && candidates.every((b) => distance(b) >= NEAR)) return null;
-    if (closest > SHARED_LEVELS && candidates.every((b) => distance(b) >= NEAR) && isVague(button)) return null;
+    const apart = closest > SHARED_LEVELS || [...levels].some(([node, level]) => level === closest && node === document.body);
+    if (apart && candidates.every((b) => distance(b) >= NEAR) && isVague(button)) return null;
     if (lastFocused && isUsable(lastFocused)) {
       if (candidates.includes(lastFocused) && distance(lastFocused) < Math.min(...candidates.map(distance)) + AS_NEAR) return lastFocused;
       if (lastFocused.localName !== 'input' && candidates.every(isToolbarField) && distance(lastFocused) < NEAR) return lastFocused;
     }
-    return candidates.reduce((best, box) => (distance(box) < distance(best) ? box : best));
+    const nearest = candidates.reduce((best, box) => (distance(box) < distance(best) ? box : best));
+    if (nearest.localName !== 'input') return nearest;
+    return candidates.find((box) => box.localName !== 'input' && distance(box) < distance(nearest) + JUST_AS_NEAR) ?? nearest;
   }
 
   /** @param {HTMLElement} box */

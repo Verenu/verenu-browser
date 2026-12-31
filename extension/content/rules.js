@@ -80,7 +80,16 @@
   ];
 
   // Whole names that say nothing about what is started.
-  const START = ['start', 'start stop', 'start pause'];
+  const START = [
+    'start', 'start stop', 'start pause', 'speak', 'speak now', 'start listening', 'sprechen', 'jetzt sprechen', 'parler', 'hablar',
+    'falar', 'parla', 'spreken', 'говорить', '話す', '说话', '說話', '말하기',
+  ];
+
+  // How a name ends that says whether something is on, such as "Microphone on". That is a switch, not a start.
+  const STATE = [
+    ' on ', ' off ', ' ein ', ' an ', ' aus ', ' active ', ' desactive ', ' activado ', ' desactivado ', ' ativado ', ' desativado ',
+    ' attivo ', ' disattivato ', ' aan ', ' uit ', ' включен ', ' выключен ', 'オン ', 'オフ ', '开 ', '关 ', '켜짐 ', '꺼짐 ',
+  ];
 
   // Whole names of a button that records speech while it is held. Claude names its dictation like this. "Record"
   // in any other name stays in NEVER: it is a voice message, a screen recorder or a voice memo. "Hold to talk" is a
@@ -149,7 +158,7 @@
     ' dictat', ' speech to text', ' speechtotext', ' stt ', ' voice input', ' voiceinput', ' voice typing', ' voice to text',
     ' voice search', ' voicesearch', ' search by voice', ' speech input', ' speech recogni', ' voice recognition',
   ];
-  const MIC_IDS = [' mic ', ' microphone', ' keyboard voice ', ' mikrofon', ' voice '];
+  const MIC_IDS = [' mic ', ' microphone', ' keyboard voice ', ' anticon audio ', ' mikrofon', ' voice '];
   const NEVER_IDS = [
     ' mute', ' unmute', ' muted', ' mic off', ' microphone off', ' mic slash', ' microphone slash', ' voice mode', ' voicemode',
     ' voice message', ' voice note', ' voice chat', ' voice call', ' video call', ' call controls', ' audio message', ' record',
@@ -187,6 +196,6 @@
 
   globalThis.verenu ??= /** @type {any} */ ({});
   globalThis.verenu.rules = {
-    DICTATE, MICROPHONE, START, HOLD, NEVER, CALL_CONTROLS, DICTATE_IDS, MIC_IDS, NEVER_IDS, ICON_TEXT, ICON_PATHS, SITES,
+    DICTATE, MICROPHONE, START, STATE, HOLD, NEVER, CALL_CONTROLS, DICTATE_IDS, MIC_IDS, NEVER_IDS, ICON_TEXT, ICON_PATHS, SITES,
   };
 })();

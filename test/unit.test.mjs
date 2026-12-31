@@ -42,6 +42,10 @@ const OURS = [
   ['name and text', { label: 'Start dictation', text: 'Start' }],
   ['a toggle named for both ends', { label: 'Start / stop', ids: 'mic' }],
   ['"Start" with a microphone class', { label: 'Start', text: 'Start', ids: 'btn-mic btn' }],
+  ['"Speak" with a drawing', { label: 'Speak', text: 'Speak', icon }],
+  ['"Start listening" with a drawing', { label: 'Start listening', icon }],
+  ['held to speak, with a shortcut', { label: 'Hold to speak (Space)' }],
+  ['Ant Design drawing', { label: 'audio', ids: 'anticon anticon-audio' }],
   ['Jodit', { label: 'Speech Recognize' }],
   ['held to record', { label: 'Press and hold to record' }],
   ['the same as a switch', { label: 'Press and hold to record', toggle: true, ids: 'record-button' }],
@@ -51,6 +55,11 @@ const OURS = [
 /** @type {Array<[string, any]>} */
 const NOT_OURS = [
   ['mute', { label: 'Mute microphone', icon }],
+  ['held, with a time limit', { label: 'Hold to record (max 60 sec)' }],
+  ['"Audio" on a button', { label: 'Audio', text: 'Audio', icon }],
+  ['microphone that is on', { label: 'Microphone on', text: 'Microphone on', icon }],
+  ['German, off', { label: 'Mikrofon aus', icon }],
+  ['"Speak" for text to speech', { label: 'Speak', text: 'Speak', ids: 'tts-button' }],
   ['German mute', { label: 'Mikrofon stummschalten', icon }],
   ['French mute', { label: 'Couper le micro', icon }],
   ['Japanese mute', { label: 'マイクをミュート', icon }],
