@@ -10,7 +10,8 @@ reports and ideas can be written by hand.
 
 ## Pull requests
 
-- Name the model and the tool that wrote the code.
+- Name the model and the tool that wrote the code in the description, such as `Model used: Claude Opus 5.6 in Claude Code`.
+  A pull request without it is closed automatically, and opens again when you add it.
 - Say what was wrong or missing, what changed, and how it was checked.
 - Run `npm run typecheck` and `npm test`. The [README](README.md#development) explains both.
 - Add a test for a new rule. If a site's button is missed or wrongly taken, add its name to the tests. Prefer a general rule

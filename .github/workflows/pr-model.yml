@@ -1,0 +1,24 @@
+name: AI model named
+# pull_request_target, because it has to close pull requests from forks. It runs the script from main and never
+# downloads or runs anything from the pull request. Keep it that way.
+on:
+  pull_request_target:
+    types: [opened, edited]
+permissions:
+  contents: read
+  pull-requests: write
+concurrency: pr-model-${{ github.event.pull_request.number }}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - run: node .github/scripts/pr-model.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
