@@ -2,7 +2,7 @@
 import { call, HostError } from './native.js';
 
 /** What Verenu calls us. It refuses names that contain its own. */
-const NAME = 'Mic buttons in Chrome';
+const NAME = 'Mic buttons in your browser';
 
 // Content scripts run next to web pages; keep the token out of their reach.
 const locked = chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });
