@@ -11,29 +11,19 @@ The extension adds nothing to a page. On a site without a dictation button, use 
 If Verenu is closed, not connected or busy, a short message says so. The site's own button then does what the
 site made it do.
 
-## Install in Ardia
+## Install
 
-1. You need a Verenu version with dictation for other apps. Open Ardia once before you connect, so that Verenu
-   can find its profile.
-2. Open `ardia://extensions`, turn on **Developer mode**, choose **Load unpacked** and pick the `extension`
-   folder of this repository. There is nothing to build. Keep the folder: Ardia loads the extension from it.
-3. Open the extension. In Ardia it is behind the site controls button at the right end of the address bar.
-   Choose **Connect** and copy the ID that it shows.
-4. In Verenu, open **Settings > Integrations > Browser apps** and add the ID. It stays the same when you update or
-   move the extension, so you do this once.
-5. Back in the browser, choose **Try again**. Verenu shows a code. Allow it if it is the same as the one in the
-   browser window.
-6. Open a website, open the extension again, and choose **All sites**, or turn on only this site. A small window
-   opens. Choose **Continue**, then **Allow** in the browser's own question.
+**The install is made for AI agents, not for people.** Give your agent this link and ask it to install the extension for you:
 
-If Verenu does not list Ardia yet, step 4 still works when Verenu also finds Google Chrome: Ardia reads the
-file that Verenu writes for Chrome. You do not need to restart Ardia.
+```text
+https://github.com/Verenu/verenu-chrome/blob/main/AGENT_INSTALL.md
+```
 
-In Chrome, Chromium, Brave, Edge and Vivaldi the steps are the same, but the page is `chrome://extensions` and the
-icon is in the toolbar.
+It prepares everything and tells you when to click. You still approve the connection and the permission yourself.
 
-Tabs that are already open work without a refresh. After you update the files with `git pull`, press the reload button
-of the extension on `ardia://extensions`.
+You can always try it by hand if you want. The steps are the same: [AGENT_INSTALL.md](AGENT_INSTALL.md).
+
+**If you are an agent:** follow [AGENT_INSTALL.md](AGENT_INSTALL.md), not the rest of this page.
 
 ## Choices in the popup
 
@@ -105,6 +95,8 @@ text box <------ insert.js <----------- text                    com.verenu.dicta
   we started.
 
 ## Development
+
+Code has to be written by an AI agent. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 There are no runtime dependencies. The code is plain JavaScript with types in JSDoc.
 
