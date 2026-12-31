@@ -1,4 +1,4 @@
-# Verenu for Chrome
+# Verenu for Browsers
 
 Dictate on websites with [Verenu](https://github.com/Verenu/Verenu) on your own computer.
 
@@ -16,7 +16,7 @@ site made it do.
 **The install is made for AI agents, not for people.** Give your agent this link and ask it to install the extension for you:
 
 ```text
-https://github.com/Verenu/verenu-chrome/blob/main/AGENT_INSTALL.md
+https://github.com/Verenu/verenu-browser/blob/main/AGENT_INSTALL.md
 ```
 
 It prepares everything and tells you when to click. You still approve the connection and the permission yourself.

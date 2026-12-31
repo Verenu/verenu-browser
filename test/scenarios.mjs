@@ -1001,7 +1001,7 @@ test('connect shows our ID until Verenu knows us', async (t) => {
   t.browser.clearLog();
   await t.page.locator('#again').click();
   await t.page.locator('h1').getByText('Connected', { exact: true }).waitFor();
-  equal(t.browser.log().find(({ op }) => op === 'pair')?.name, 'Mic buttons in Chrome', 'the name we send');
+  equal(t.browser.log().find(({ op }) => op === 'pair')?.name, 'Mic buttons in your browser', 'the name we send');
 });
 for (const [name, control, says] of [
   ['connect, denied', { pairing: 'denied_or_expired' }, 'did not approve'], ['connect, Verenu not running', { running: false }, 'not running'],

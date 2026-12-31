@@ -1,4 +1,4 @@
-# Install Verenu for Chrome for your user
+# Install Verenu for Browsers for a user
 
 These steps are for an AI agent that sets up the extension on its user's computer. Your user can follow them too.
 
@@ -33,7 +33,7 @@ Clone the repository into a folder that stays, not a temporary one. The browser 
 it starts. If a clone is already there, run `git pull --ff-only` in it instead.
 
 ```bash
-git clone https://github.com/Verenu/verenu-chrome.git
+git clone https://github.com/Verenu/verenu-browser.git
 ```
 
 There is nothing to build and nothing to install with npm. Check that `extension/manifest.json` exists, and give the user
@@ -48,7 +48,7 @@ the full path of the `extension` folder. They need it in the next step.
 2. Turn on **Developer mode**.
 3. Choose **Load unpacked** and pick the `extension` folder, not the folder above it.
 
-The extension is now listed as "Verenu for Chrome". Its ID must be `dljgkicopabbnkkpdlfchhcoaafimjfc`. It is the same on
+The extension is now listed as "Verenu for Browsers". Its ID must be `dljgkicopabbnkkpdlfchhcoaafimjfc`. It is the same on
 every computer. If it is different, stop: these are not the original files.
 
 ## 4. Connect it to Verenu
@@ -58,7 +58,7 @@ every computer. If it is different, stop: these are not the original files.
 1. In Verenu, open **Settings > Integrations > Browser apps**, add the ID above, and check that the browser now says "set up".
 2. In the browser, open the extension and choose **Connect**. If there is no icon, look in the browser's
    extensions menu or behind the button at the end of the address bar.
-3. Verenu asks about "Mic buttons in Chrome" and shows a code. Compare it with the one in the browser window. Allow it only if both are the same.
+3. Verenu asks about "Mic buttons in your browser" and shows a code. Compare it with the one in the browser window. Allow it only if both are the same.
 
 ## 5. Choose the sites
 
@@ -93,5 +93,5 @@ do not need a refresh, and the connection and the choices stay.
 
 ## Remove
 
-**User:** remove the extension on the extensions page, then remove "Mic buttons in Chrome" and the ID under **Settings >
+**User:** remove the extension on the extensions page, then remove "Mic buttons in your browser" and the ID under **Settings >
 Integrations** in Verenu. After that you can delete the folder, if they agree.

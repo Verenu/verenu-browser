@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Verenu for Chrome",
+  "name": "Verenu for Browsers",
   "version": "0.1.0",
   "description": "Click a website's own dictation button, and Verenu on your computer does the dictation.",
   "minimum_chrome_version": "119",
