@@ -99,7 +99,7 @@ export async function press(page) {
   await page.mouse.down();
   await page.mouse.up();
 }
-/** What our pill next to the button says, or null. */
+/** What our message next to the button says, or null. */
 export async function pill(browser, page) {
   const frames = await browser.inContentScript(page, () => {
     for (const el of document.querySelectorAll('div')) {
@@ -110,8 +110,14 @@ export async function pill(browser, page) {
   });
   return frames.find((f) => f.value)?.value ?? null;
 }
-/** Waits for the pill, not for Verenu: until the page knows, a second click is ignored as a double click. */
-export const recording = (browser, page) => until(async () => (await pill(browser, page))?.includes('recording'), 'the recording to start');
+/** '' if the page dictates nothing. */
+export const phase = async (browser, page) => (await browser.inContentScript(page, () => globalThis.verenu?.phase?.())).find((f) => f.value)?.value ?? '';
+/** Waits for the page, not for Verenu: until the page knows, a second click is ignored as a double click. Only Verenu's own pill shows it. */
+export async function recording(browser, page) {
+  await until(async () => await phase(browser, page) === 'recording', 'the recording to start');
+  const says = await pill(browser, page);
+  if (says) throw new Error(`a bar of ours says "${says}"`);
+}
 
 /** Click, speak, click. */
 export async function dictate(browser, page) {

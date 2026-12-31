@@ -24,11 +24,22 @@ export async function sites() {
   return /** @type {Record<string, 'on' | 'off'>} */ (sites);
 }
 
-/** @param {{key: string, top: string}} site @returns {Promise<'on' | 'off' | 'ask'>} */
-export async function decisionFor({ key, top }) {
+/**
+ * A site that is off stays off, as a page and as a frame. What the user never
+ * decided on is a question, or simply on once they chose "All sites".
+ * @param {{key: string, origin: string, top: string}} site @returns {Promise<'on' | 'off' | 'ask'>}
+ */
+export async function decisionFor({ key, origin, top }) {
   const known = await sites();
-  return known[top] === 'off' ? 'off' : known[key] ?? 'ask';
+  if (known[top] === 'off') return 'off';
+  return known[key] ?? (known[origin] === 'off' ? 'off' : await isAllSites() ? 'on' : 'ask');
 }
+
+/** Scripts stay in open tabs after the user took the permission back. @param {{origin: string}} site */
+export const isGranted = ({ origin }) => {
+  const { protocol, hostname } = new URL(origin);
+  return chrome.permissions.contains({ origins: [`${protocol}//${hostname}/*`] });
+};
 
 /** @param {string} key @param {'on' | 'off' | null} decision null forgets the site */
 export async function decide(key, decision) {
@@ -47,25 +58,18 @@ export async function isPaused(top) {
   return Number((await chrome.storage.session.get(key))[key] ?? 0) > Date.now();
 }
 
-/**
- * Chrome's question can close the popup, so what the user wanted waits here
- * and becomes a decision only once Chrome granted the permission.
- * @param {{key: string, pattern: string} | null} wanted
- */
-export const want = (wanted) => (wanted ? chrome.storage.session.set({ wanted }) : chrome.storage.session.remove('wanted'));
-/** @param {string[]} origins */
-export async function onGranted(origins) {
-  const { wanted } = /** @type {any} */ (await chrome.storage.session.get('wanted'));
-  await want(null);
-  if (wanted && origins.includes(wanted.pattern)) await decide(wanted.key, 'on');
-}
-
 /** Match patterns the user granted. */
 async function granted() {
   return (await chrome.permissions.getAll()).origins ?? [];
 }
 
-export const isAllSites = async () => chrome.permissions.contains({ origins: ALL_SITES });
+/** The user chose "All sites", and the browser still allows it. */
+export async function isAllSites() {
+  const { settings } = await chrome.storage.local.get('settings');
+  return Boolean(/** @type {any} */ (settings)?.all) && chrome.permissions.contains({ origins: ALL_SITES });
+}
+/** @param {boolean} all */
+export const setAllSites = (all) => chrome.storage.local.set({ settings: { all } });
 
 let syncing = Promise.resolve();
 /** Makes the registered content scripts match the granted origins. */
@@ -82,13 +86,14 @@ async function register() {
 }
 
 /** Puts the scripts in a tab that is already open. Running them twice is harmless. @param {number} tabId */
-export async function inject(tabId) {
+async function inject(tabId) {
   await chrome.scripting.executeScript({ target: { tabId, allFrames: true }, files: SCRIPTS, injectImmediately: true }).catch(() => {});
 }
 
-/** After a permission change or an update, open tabs have no working script. */
+/** After an install, an update or a permission change, open tabs have no working script. A tab that sleeps gets it when it loads, and would keep the others waiting. */
 export async function injectOpenTabs() {
   const url = await granted();
   if (!url.length) return;
-  for (const tab of await chrome.tabs.query({ url })) if (tab.id) await inject(tab.id);
+  const tabs = await chrome.tabs.query({ url, discarded: false });
+  await Promise.all(tabs.map((tab) => tab.id && inject(tab.id)));
 }

@@ -2,7 +2,7 @@
 
 111 pages, visited once each on 2026-12-26 in headless Chromium: signed out, with a new profile and a fake Verenu host. The page's
 microphone calls were stubbed. Nothing was submitted. "Command" means that the page had no button to press, so the
-keyboard command was used.
+keyboard command was used. That command no longer exists; those rows still show that the text box takes the text.
 
 **Measured** says when. "before" rows (76) were measured before the last changes to detection, text boxes and insertion, and
 were not repeated. "after" rows (35) were repeated with them. A timeout or a blocked page is not a pass.

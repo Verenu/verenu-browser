@@ -2,11 +2,7 @@
 // The content script closing its port, for whatever reason, cancels it.
 import { call, close, HostError } from './native.js';
 import { forget, isRejected, token } from './connection.js';
-import { decide, decisionFor, pause, siteOf } from './sites.js';
-
-/** @type {Set<chrome.runtime.Port>} */
-const running = new Set();
-export const runningIn = (/** @type {number} */ tabId) => [...running].find((port) => port.sender?.tab?.id === tabId);
+import { decide, decisionFor, isGranted, pause, siteOf } from './sites.js';
 
 /** @param {chrome.runtime.Port} port */
 export async function dictate(port) {
@@ -19,7 +15,6 @@ export async function dictate(port) {
   const stop = () => session && call('stop', session).catch(() => {});
   port.onDisconnect.addListener(() => {
     gone = true;
-    running.delete(port);
     cancel();
   });
   port.onMessage.addListener(() => {
@@ -27,10 +22,9 @@ export async function dictate(port) {
     stop();
   });
 
-  running.add(port);
   try {
     const site = siteOf(/** @type {chrome.runtime.MessageSender} */ (port.sender));
-    if (!site) throw new HostError('declined');
+    if (!site || !await isGranted(site)) throw new HostError('declined');
     const secret = await token();
     let decision = await decisionFor(site);
     if (decision === 'ask') {
@@ -72,7 +66,6 @@ export async function dictate(port) {
     post({ state: 'failed', code });
   } finally {
     session = null;
-    running.delete(port);
     if (!gone) port.disconnect();
   }
 }

@@ -11,6 +11,7 @@ const DEFAULTS = {
   known: true, // false: the token was revoked
   ready: true, // false: not_configured
   busy: false,
+  readyDelay: 0,
   startDelay: 0,
   startError: '', // error code for `start`
   text: 'Hello from Verenu.',
@@ -56,8 +57,9 @@ const ops = {
   },
   pair_status: () => ({ status: control().pairing }),
   unpair: () => ({ revoked: true }),
-  ready: () => {
-    const { ready, busy } = control();
+  ready: async () => {
+    const { ready, busy, readyDelay } = control();
+    await sleep(readyDelay);
     return ready && !busy ? { version: 1, ready: true, busy: false } : { ready: false, busy, ...(ready ? {} : { reason: 'not_configured' }) };
   },
   start: async ({ site }) => {

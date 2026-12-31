@@ -1,3 +1,4 @@
+import { roundCorners } from './corners.js';
 import { $, PROBLEMS, request } from './request.js';
 
 const ALL_SITES = { origins: ['https://*/*', 'http://*/*'] };
@@ -5,6 +6,19 @@ const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
 const page = tab?.url && /^https?:/.test(tab.url) ? new URL(tab.url) : null;
 // Match patterns cover every port of a host.
 const pageOrigins = page && { origins: [`${page.protocol}//${page.hostname}/*`] };
+
+/**
+ * The browser's own question comes from a window of ours. From this popup it
+ * would open under the popup, or, in Ardia, now and then in a window out of sight.
+ * @param {{origins: string[]}} permission @param {string} origin empty for all sites
+ * @returns {Promise<boolean>} false: the window takes it from here
+ */
+async function isAllowed(permission, origin) {
+  if (await chrome.permissions.contains(permission)) return true;
+  await chrome.windows.create({ url: `pages/allow.html?${new URLSearchParams({ origin })}`, type: 'popup', width: 480, height: 400 });
+  window.close();
+  return false;
+}
 
 async function showStatus() {
   const status = await request('status');
@@ -17,16 +31,16 @@ async function showStatus() {
   $('status').className = status === 'ready' ? 'good' : 'mute';
   $('connect').hidden = connected;
   $('disconnect').hidden = !connected;
-  $('dictate').disabled = status !== 'ready';
 }
 
 async function showSites() {
   const { sites, all } = await request('sites');
   $('all').checked = all;
+  $('ask').checked = !all;
   if (page && pageOrigins) {
     $('site-section').hidden = false;
     $('host').textContent = page.host;
-    $('site').checked = sites[page.origin] === 'on' && await chrome.permissions.contains(pageOrigins);
+    $('site').checked = all ? sites[page.origin] !== 'off' : sites[page.origin] === 'on' && await chrome.permissions.contains(pageOrigins);
   }
   $('list-section').hidden = !Object.keys(sites).length;
   $('list').replaceChildren(...Object.keys(sites).sort().map((key) => {
@@ -59,19 +73,10 @@ $('disconnect').addEventListener('click', async () => {
   await request('disconnect');
   await showStatus();
 });
-$('dictate').addEventListener('click', async () => {
-  await request('dictate', { tabId: tab?.id });
-  window.close();
-});
 $('site').addEventListener('change', async () => {
   if (!page || !pageOrigins) return;
   if ($('site').checked) {
-    // Chrome's question can close this popup. Then the service worker saves the choice.
-    const wanted = request('want', { wanted: { key: page.origin, pattern: pageOrigins.origins[0] } });
-    const granted = await chrome.permissions.request(pageOrigins);
-    await wanted;
-    await request('want', { wanted: null });
-    if (granted) await request('decide', { key: page.origin, decision: 'on' });
+    if (await isAllowed(pageOrigins, page.origin)) await request('decide', { key: page.origin, decision: 'on' });
   } else {
     await request('decide', { key: page.origin, decision: 'off' });
     if (!$('all').checked) await release(page.origin);
@@ -79,9 +84,13 @@ $('site').addEventListener('change', async () => {
   await showSites();
 });
 $('all').addEventListener('change', async () => {
-  if ($('all').checked) await chrome.permissions.request(ALL_SITES);
-  else await chrome.permissions.remove(ALL_SITES).catch(() => {});
+  if (await isAllowed(ALL_SITES, '')) await request('all', { on: true });
   await showSites();
 });
-
+$('ask').addEventListener('change', async () => {
+  await request('all', { on: false });
+  await chrome.permissions.remove(ALL_SITES).catch(() => {});
+  await showSites();
+});
 await Promise.all([showStatus(), showSites()]);
+if (tab?.id && $('site').checked) await roundCorners(tab.id);

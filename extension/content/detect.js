@@ -15,6 +15,12 @@
   const DICTATE = list(rules.DICTATE);
   const MICROPHONE = list(rules.MICROPHONE);
   const NEVER = list(rules.NEVER);
+  const STATE = list(rules.STATE);
+  const HOLD = new Set(rules.HOLD.map(words));
+  /** Without the keys at the end: "Hold to speak (Space)". @param {string} label */
+  const withoutKeys = (label) => label.replace(/\s*[([]([^()[\]]+)[)\]]\s*$/, (all, keys) =>
+    (keys.split(/[\s+-]+/).every((/** @type {string} */ key) => /^(ctrl|control|alt|option|shift|cmd|command|meta|win|space|enter|f\d+|[⌘⌥⌃⇧]*.?)$/iu.test(key)) ? '' : all));
+  const NOT_HOLD_IDS = rules.NEVER_IDS.filter((id) => id !== ' record');
   const CALL_CONTROLS = list(rules.CALL_CONTROLS);
   const ICON_PATHS = new Set(rules.ICON_PATHS.map(pathStart));
   const has = (/** @type {string} */ s, /** @type {string[]} */ phrases) => phrases.some((p) => s.includes(p));
@@ -22,10 +28,13 @@
   /** Is this a dictation button? Pure, so the rules can be unit tested. @param {Facts} facts */
   function judge({ label, text = '', ids = '', icon = false, toggle = false, inCall = false }) {
     const seen = words(text);
-    let name = words(label || text);
+    let name = words(withoutKeys(label || text));
     const id = idWords(ids);
     const starts = (/** @type {string} */ s) => rules.START.includes(s.trim());
     if (starts(name) && (icon || has(id, rules.MIC_IDS))) name = '';
+    // Ant Design's drawing of a microphone is called "audio".
+    if (name === ' audio ' && !text && has(id, rules.MIC_IDS)) name = '';
+    if (HOLD.has(name)) return seen.length <= 4 && !inCall && !has(id, NOT_HOLD_IDS);
     if (has(name, NEVER) || (has(seen, NEVER) && !starts(seen))) return false;
     // A question or a sentence about dictation is not a button for it.
     if (seen.length > 42 || /[?？]\s*$/.test(text)) return false;
@@ -35,7 +44,7 @@
     if (has(id, rules.NEVER_IDS)) return false;
     if (has(id, rules.DICTATE_IDS)) return true;
     if (name.trim() && !has(name, MICROPHONE)) return false;
-    if (toggle || inCall || name.trim().split(' ').length > 4) return false;
+    if (toggle || inCall || STATE.some((state) => name.endsWith(state)) || name.trim().split(' ').length > 4) return false;
     return Boolean(name.trim()) || icon || has(id, rules.MIC_IDS);
   }
 
@@ -95,6 +104,14 @@
     return shown.trim();
   }
 
+  /**
+   * The classes that can name a thing. Not those that only say how it looks, or how it would look while it records:
+   * `text-muted-foreground`, `data-[recording]:bg-blue`. Icon sets do write `i-lucide:mic`.
+   * @param {string} classes
+   */
+  const naming = (classes) => classes.split(/\s+/)
+    .filter((c) => /^(i-|icon-\[)/.test(c) || !/[:[\](){}/]|^(text|bg|border|fill|stroke|ring|from|via|to|color)-(\w+-)?muted\b|\bmuted-(foreground|text|color)/i.test(c)).join(' ');
+
   /** @param {Element} el @returns {Facts} */
   function factsOf(el) {
     const parts = [el, ...[...el.querySelectorAll(':not(select, option, input)')].slice(0, 24)];
@@ -102,7 +119,7 @@
     let icon = false;
     for (const part of parts) {
       for (const a of ['id', 'class', 'name', 'icon', 'data-testid', 'data-test-id', 'data-icon', 'data-action', 'href', 'xlink:href', 'src']) {
-        const value = part.getAttribute(a);
+        const value = a === 'class' ? naming(part.getAttribute(a) ?? '') : part.getAttribute(a);
         if (value && value.length < 400 && !(a === 'href' && part.localName === 'a')) ids.push(value.replace(/^.*\/(?=[^/]+$)/, ''));
       }
       if (part.localName === 'path') icon ||= ICON_PATHS.has(pathStart(part.getAttribute('d') ?? ''));
@@ -135,7 +152,13 @@
       if (outer instanceof Element) area = outer;
     }
     return [...area.querySelectorAll('button, [role=button]')].slice(0, 40)
-      .some((other) => other !== el && has(words(labelOf(other)), CALL_CONTROLS));
+      .some((other) => {
+        if (other === el) return false;
+        const label = labelOf(other);
+        // Of a button with words on it, only a single one such as "Camera". "Leave a comment" is no call.
+        const name = words(label || (other.textContent ?? '').slice(0, 80));
+        return has(name, CALL_CONTROLS) && (Boolean(label) || !name.trim().includes(' '));
+      });
   }
 
   /** @param {Element} el */
@@ -153,6 +176,8 @@
     return judge(facts) && (judge({ ...facts, inCall: true }) || !isInCall(el));
   }
 
+  /** Its name only says that it records while it is held. @param {Element} el */
+  const isHold = (el) => HOLD.has(words(withoutKeys(labelOf(el))));
   /** Only a microphone says that this is for dictation, no word or id. @param {Element} el */
   function isVague(el) {
     const { button } = siteRule();
@@ -197,6 +222,12 @@
     return opacityOf(button) > 0.25;
   }
 
+  /** Of a computed color, in any notation: `rgb(1, 2, 3)`, `rgba(1, 2, 3, 0.5)`, `oklch(1 0 0 / 0.5)`. @param {string} color */
+  function alphaOf(color) {
+    const alpha = /^rgba\(.*,\s*([\d.e-]+)\)$|\/\s*([\d.e-]+)\)$/.exec(color);
+    return alpha ? Number(alpha[1] ?? alpha[2]) : 1;
+  }
+
   /** @param {Element} el how much of it shows, or 0 if a filter, mask or clip makes that unclear */
   function opacityOf(el) {
     let opacity = 1;
@@ -210,22 +241,55 @@
 
   /**
    * No other control shows through the button at this point. Looks down until
-   * something hides what is below, such as a dialog. A finger gives no sign that
+   * something hides what is below, such as a dialog or a bar over a chat. A finger gives no sign that
    * the button just jumped there, so for touch nothing may be below at all.
    * @param {Element} button @param {number} x @param {number} y @param {boolean} touch
    */
   function isOnTop(button, x, y, touch) {
     const around = new Set();
     for (let node = /** @type {Node | null} */ (button); node; node = parent(node)) around.add(node);
+    let through = 1;
     for (const el of document.elementsFromPoint(x, y)) {
       if (el instanceof HTMLFormElement) continue;
       if (!around.has(el) && !button.contains(el) && el.matches(`${BUTTON}, label, video, iframe`)) return false;
       if (touch) continue;
-      const { backgroundColor, clipPath, maskImage } = getComputedStyle(el);
-      if (backgroundColor.startsWith('rgb(') && clipPath === 'none' && maskImage === 'none' && opacityOf(el) === 1) return true;
+      const { backgroundColor, backdropFilter, clipPath, maskImage } = getComputedStyle(el);
+      if (clipPath !== 'none' || maskImage !== 'none') continue;
+      const shows = opacityOf(el);
+      through *= 1 - alphaOf(backgroundColor) * shows;
+      if (through < 0.1 || (shows === 1 && Number(/blur\((\d+)/.exec(backdropFilter)?.[1]) >= 4)) return true;
     }
     return true;
   }
 
-  globalThis.verenu.detect = { judge, buttonFrom, deepestAt, isOnTop, isVague, isVisible, parent, shadowOf, siteRule };
+  /** Dictation buttons right around a text box, also in shadow roots beside it. @param {Element} box */
+  function buttonsNear(box) {
+    const NEAR = 120;
+    const { rectOf } = globalThis.verenu.boxes;
+    const at = rectOf(box);
+    /** @type {Node} */
+    let area = box;
+    for (let i = 0; i < 8; i++) {
+      const outer = parent(area);
+      if (!outer || outer === document.documentElement) break;
+      area = outer;
+    }
+    /** @type {Set<Element>} */
+    const found = new Set();
+    const look = (/** @type {ParentNode} */ root) => {
+      for (const el of root.querySelectorAll(':not(form)')) {
+        const inner = shadowOf(el);
+        if (inner) look(inner);
+        if (!el.matches(`${BUTTON}, svg, img, i`)) continue;
+        const { left, right, top, bottom, width } = rectOf(el);
+        if (!width || width > 400 || left > at.right + NEAR || right < at.left - NEAR || top > at.bottom + NEAR || bottom < at.top - NEAR) continue;
+        const button = buttonFrom(el);
+        if (button && isVisible(button)) found.add(button);
+      }
+    };
+    look(/** @type {ParentNode} */ (/** @type {unknown} */ (area)));
+    return [...found];
+  }
+
+  globalThis.verenu.detect = { judge, buttonFrom, buttonsNear, deepestAt, isHold, isOnTop, isVague, isVisible, parent, shadowOf, siteRule };
 })();

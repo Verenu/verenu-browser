@@ -9,17 +9,22 @@
 
   /** What the service worker last said: 'on', 'ask' (needs the user's yes first) or 'off'. */
   let mode = 'off';
-  let modeAt = -Infinity;
+  /** Whether Verenu could dictate at `stateAt`: 'ready', or why not. */
+  let state = '';
+  let stateAt = -Infinity;
   let askedAt = -Infinity;
-  const MODE_MAX_AGE = 60_000;
+  let decidedAt = -Infinity;
+  const STATE_MAX_AGE = 60_000;
 
   /**
    * @typedef {object} Dictation
    * @property {'starting' | 'recording' | 'processing'} phase
-   * @property {Element | null} button null when started by the keyboard command or the popup
+   * @property {Element} button
    * @property {ReturnType<typeof boxes.remember>} box
    * @property {() => DOMRect} anchor
    * @property {chrome.runtime.Port} port
+   * @property {number} watch
+   * @property {boolean} [asking] the user is answering a question of ours
    */
   /** @type {Dictation | null} */
   let dictation = null;
@@ -43,17 +48,21 @@
     }
   }
 
-  /** @param {number} [maxAge] @param {boolean} [early] only asks Verenu on sites the user already allowed */
+  /** Asks what a press would do. @param {number} [maxAge] @param {boolean} [early] the user is not at a button yet: only asks for the site's choice */
   async function refreshMode(maxAge = 2000, early = false) {
-    if (performance.now() - askedAt < maxAge || document.visibilityState !== 'visible') return;
-    askedAt = performance.now();
+    if (performance.now() - (early ? decidedAt : askedAt) < maxAge || document.visibilityState !== 'visible') return;
+    decidedAt = performance.now();
+    if (!early) askedAt = decidedAt;
     try {
-      mode = (await chrome.runtime.sendMessage({ type: 'mode', early })).value ?? 'off';
+      const { value } = await chrome.runtime.sendMessage({ type: 'mode', early });
+      mode = value.decision;
+      if (early) return;
+      state = value.state ?? '';
+      stateAt = performance.now();
     } catch {
       mode = 'off';
+      decidedAt = -Infinity;
     }
-    modeAt = performance.now();
-    if (early && mode === 'off') askedAt = -Infinity;
   }
 
   /** The dictation button under an event. Any surprise from the page means "not ours". @param {Event} event */
@@ -75,8 +84,20 @@
   /** @type {{button: Element, rect: DOMRect, since: number} | null} */
   let hover = null;
   let pointer = { x: -1, y: -1 };
+  /** @type {Element | null} the last one under the pointer inside a shadow root */
+  let innermost = null;
 
-  on(['pointermove'], (e) => {
+  on(['pointermove', 'pointerdown'], (e) => {
+    // Moving between elements of one shadow root sends nothing else out of it.
+    // Before the new position is noted: `hovering` compares with the old one.
+    const target = /** @type {Element} */ (e.composedPath()[0]);
+    if (e.type === 'pointermove' && target.nodeType === Node.ELEMENT_NODE) {
+      const inner = detect.deepestAt(target, e.clientX, e.clientY);
+      if (inner !== innermost && inner?.getRootNode() !== document) hovering(e);
+      innermost = inner;
+    }
+    // Let go where we could not see it, such as over another window.
+    if (e.type === 'pointermove' && !e.buttons && press?.held) letGo();
     pointer = { x: e.clientX, y: e.clientY };
   });
   /** What the user moved the focus to with the keyboard. @type {Element | null} */
@@ -84,53 +105,95 @@
   on(['keyup'], (e) => {
     if (e.key === 'Tab' || e.key.startsWith('Arrow')) tabbedTo = buttonOf(e);
   });
-  on(['pointerover', 'focusin'], (e) => {
+  /** @param {any} e */
+  function hovering(e) {
+    refreshMode(Infinity, true);
     boxes.rememberFocus();
     const button = buttonOf(e);
     clearInterval(hoverTimer);
     if (!button) {
-      if (e.type === 'pointerover') hover = null;
-      // A finger does not hover, so get ready when the user goes to a text box.
-      else if (boxes.focused()) refreshMode(30_000, true);
+      if (e.type !== 'focusin') hover = null;
       return;
     }
-    if (e.type === 'pointerover') {
+    if (e.type !== 'focusin') {
       const rect = button.getBoundingClientRect();
-      const samePlace = hover && Math.abs(hover.rect.x - rect.x) + Math.abs(hover.rect.y - rect.y) < 4;
-      // The button came to the pointer, not the pointer to the button.
-      const arrived = pointer.x >= rect.left && pointer.x <= rect.right && pointer.y >= rect.top && pointer.y <= rect.bottom;
-      hover = { button, rect, since: samePlace && hover ? hover.since : arrived ? performance.now() : -Infinity };
+      const { x, y } = pointer;
+      const isAt = (/** @type {DOMRect} */ r) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+      // The page may replace a button that the pointer is on. Otherwise the button came to the pointer, not the pointer to it.
+      const stayed = hover && (isAt(hover.rect) || Math.abs(hover.rect.x - rect.x) + Math.abs(hover.rect.y - rect.y) < 4);
+      hover = { button, rect, since: stayed && hover ? hover.since : isAt(rect) ? performance.now() : -Infinity };
     }
     refreshMode();
     hoverTimer = setInterval(() => {
       if (alive()) refreshMode();
     }, 5000);
-  });
+  }
+  on(['pointerover', 'focusin'], hovering);
 
   // --- Deciding ---
 
-  const canTakeOver = (/** @type {Element} */ button) => {
-    if (dictation) return true;
-    const fresh = performance.now() - modeAt < MODE_MAX_AGE && mode !== 'off';
+  /** A button we would use, if Verenu can dictate. */
+  const isForUs = (/** @type {Element} */ button) => {
     const movedUnderPointer = hover && performance.now() - hover.since < 500;
-    return fresh && !movedUnderPointer && detect.isVisible(button) && Boolean(boxes.boxFor(button));
+    return mode !== 'off' && !movedUnderPointer && detect.isVisible(button) && Boolean(boxes.boxFor(button));
   };
 
   /**
    * One press, from pointerdown or keydown to click. What we decide at its
    * first event holds to the end, so the site sees all of it or none.
-   * @type {{button: Element | null, rect: DOMRect | null, taken: boolean, at: number} | null}
+   * `problem`: the button stays the site's because of this, and the user is told.
+   * `held`: what it started, if it was held for a moment and is not over yet.
+   * @type {{button: Element | null, rect: DOMRect | null, taken: boolean, at: number, problem?: string, since?: number, held?: Dictation | null, acted?: boolean, down?: boolean} | null}
    */
   let press = null;
+  let holdTimer = 0;
+  /** Held this long, a press starts at once and not when it is let go. */
+  const HOLD_MS = 250;
+  /** Held this long, letting go stops. Anything shorter is a click. */
+  const TALK_MS = 500;
+  function hold() {
+    clearTimeout(holdTimer);
+    const mine = press;
+    if (!mine?.taken || !mine.button) return;
+    mine.since = performance.now();
+    mine.down = true;
+    holdTimer = setTimeout(() => {
+      if (press !== mine || !mine.button || !alive()) return;
+      const running = dictation;
+      mine.acted = true;
+      activate(mine.button);
+      if (!running) mine.held = dictation;
+    }, HOLD_MS);
+  }
+  /** The end of a press. @returns {boolean} whether holding it already did what it was for */
+  function letGo() {
+    clearTimeout(holdTimer);
+    const { held, since = 0, acted = false } = press ?? {};
+    if (press) Object.assign(press, { held: null, down: false });
+    // Not after a question: the user had to let go to answer it.
+    if (held && held === dictation && !held.asking && performance.now() - since >= TALK_MS) stop(true);
+    return acted;
+  }
 
   /** @param {Event} event */
   function begin(event) {
+    const at = performance.now();
     const button = buttonOf(event) ?? sameButton(event);
-    let taken = false;
+    let wanted = false;
     try {
-      taken = Boolean(button && canTakeOver(button) && (dictation || isDeliberate(button, event)));
+      wanted = Boolean(button && (dictation || (isForUs(button) && isDeliberate(button, event))));
     } catch {}
-    press = { button, rect: button?.getBoundingClientRect() ?? null, taken, at: performance.now() };
+    // On a site that is on, a press can come before Verenu answered. `start` gives it back if Verenu cannot.
+    const known = at - stateAt < STATE_MAX_AGE && state;
+    const taken = wanted && Boolean(dictation || known === 'ready' || (!known && mode === 'on'));
+    press = { button, rect: button?.getBoundingClientRect() ?? null, taken, at, problem: wanted && !taken && known ? known : '' };
+  }
+  /** The site gets the press as it is. We only say why Verenu did not take it. */
+  function explain() {
+    if (!press?.problem || !press.button) return;
+    const { button, problem, rect } = press;
+    press.problem = '';
+    say(problem, () => (button.isConnected ? button.getBoundingClientRect() : /** @type {DOMRect} */ (rect)));
   }
   /** The user chose this button, and the page did not put it under their finger. @param {Element} button @param {Event} event */
   function isDeliberate(button, event) {
@@ -140,24 +203,28 @@
     return detect.isOnTop(button, event.clientX, event.clientY, /** @type {any} */ (event).pointerType === 'touch');
   }
   /** While we record, the site may relabel the button we started from. @param {Event} event */
-  const sameButton = (event) => (dictation?.button && event.composedPath().includes(dictation.button) ? dictation.button : null);
+  const sameButton = (event) => (dictation && event.composedPath().includes(dictation.button) ? dictation.button : null);
 
   /** @param {Event} event */
   function swallow(event) {
     event.stopImmediatePropagation();
     // Not on pointerdown and touchstart: that would also stop the click.
-    if (/^(mouse|click|dblclick|key)/.test(event.type)) event.preventDefault();
+    if (/^(mouse|click|dblclick|contextmenu|key)/.test(event.type)) event.preventDefault();
   }
 
   on(['pointerdown'], (e) => {
+    letGo();
     if (e.isPrimary && e.button === 0) begin(e);
     else press = null;
-    if (press?.taken) swallow(e);
+    if (!press?.taken) return;
+    swallow(e);
+    hold();
   });
   on(['pointerup'], (e) => {
     if (press) press.at = performance.now();
     if (!press?.taken || !press.button || !press.rect) return;
     swallow(e);
+    if (letGo()) return;
     // Act here and not on click: pages that rebuild all the time replace the
     // button mid-press, and then there is no click.
     const { left, right, top, bottom } = press.rect;
@@ -166,7 +233,12 @@
   on(['mousedown', 'mouseup', 'touchstart', 'touchend', 'dblclick'], (e) => {
     if (press?.taken) swallow(e);
   });
+  // A finger that holds the button asks for a menu. Any other menu is not part of the press.
+  on(['contextmenu'], (e) => {
+    if (press?.taken && press.down) swallow(e);
+  });
   on(['pointercancel'], () => {
+    letGo();
     press = null;
   });
   on(['click'], (e) => {
@@ -179,6 +251,7 @@
       if (press?.taken && press.button) activate(press.button);
     }
     if (press?.taken) swallow(e);
+    else explain();
   });
   on(['keydown'], (e) => {
     cancelOnEscape(e);
@@ -206,42 +279,37 @@
 
   // --- Dictating ---
 
-  /** @type {Record<string, string>} */
+  /** Only what Verenu's own pill cannot say. @type {Record<string, string>} */
   const MESSAGES = {
-    not_installed: 'Verenu does not know this extension yet. Click the Verenu icon in the toolbar.',
-    not_running: 'Verenu is not running.',
-    not_connected: 'Verenu is not connected. Click the Verenu icon in the toolbar.',
-    revoked: 'Verenu no longer allows this browser. Connect again from the toolbar.',
+    not_installed: 'Verenu does not know this extension yet. Open the extension and choose Connect.',
+    not_running: 'Verenu is closed. Open it and try again.',
+    not_connected: 'Verenu is not connected. Open the extension and choose Connect.',
+    revoked: 'Verenu no longer allows this browser. Open the extension and choose Connect.',
+    timeout: 'Verenu did not answer. Check that it is open.',
     busy: 'Verenu is already recording.',
     not_ready: 'Verenu is not ready to dictate. Open Verenu to finish setup.',
     lost: 'Verenu closed before it was done. Please dictate again.',
-    client_gone: 'Verenu lost contact with Chrome and stopped recording.',
-    too_short: 'That was too short.',
-    too_quiet: 'That was too quiet. Check your microphone.',
-    no_speech: 'Verenu heard no speech.',
-    transcription_failed: 'Verenu could not transcribe that.',
-    capture_failed: 'Verenu could not use the microphone.',
+    client_gone: 'Verenu lost contact with the browser and stopped recording.',
     failed: 'Something went wrong in Verenu.',
-    no_box: 'Click in a text box first.',
   };
-  /** The user did these, so there is nothing to tell them. */
-  const SILENT = ['cancelled_by_user', 'cancelled_by_app', 'declined'];
+  /** The user did these, or Verenu's own pill says them. */
+  const SILENT = ['cancelled_by_user', 'cancelled_by_app', 'declined', 'no_speech', 'too_short', 'too_quiet', 'transcription_failed', 'capture_failed'];
 
   /** @param {Element} button */
   function activate(button) {
-    if (!dictation) start(button);
-    else if (dictation.phase === 'recording') stop();
+    if (dictation) stop();
+    else start(button);
   }
 
-  /** @param {Element | null} button */
+  /** @param {Element} button */
   function start(button) {
-    const box = button ? boxes.boxFor(button) : boxes.focused();
-    const rect = (button ?? (box && boxes.frameOf(box)) ?? document.documentElement).getBoundingClientRect();
-    if (!box) return button ? replay(button, rect) : say('no_box', () => rect);
+    const box = boxes.boxFor(button);
+    const rect = button.getBoundingClientRect();
+    if (!box) return replay(button, rect);
     let last = rect;
-    /** Above the box as well as the button, so that the pill does not hide the text. */
+    /** Above the box as well as the button, so that a message does not hide the text. */
     const anchor = () => {
-      const near = button?.isConnected ? button.getBoundingClientRect() : last;
+      const near = button.isConnected ? button.getBoundingClientRect() : last;
       last = near;
       const area = boxes.frameOf(box);
       if (!area.isConnected || (area.ownerDocument !== document && boxes.topDocument() !== document)) return near;
@@ -255,7 +323,7 @@
     try {
       port = chrome.runtime.connect({ name: 'dictation' });
     } catch {
-      return button && replay(button, rect);
+      return replay(button, rect);
     }
     indicator.hide();
     const frame = box.ownerDocument.defaultView;
@@ -263,7 +331,10 @@
       framesWithEscape.add(frame);
       on(['keydown'], cancelOnEscape, frame);
     }
-    const mine = (dictation = { phase: 'starting', button, box: boxes.remember(box, button), anchor, port });
+    // A page that writes itself anew (`document.open`) takes our listeners away, and with them the click and Escape that end it.
+    const root = document.documentElement;
+    const watch = setInterval(() => document.documentElement === root || end(), 200);
+    const mine = /** @type {Dictation} */ (dictation = { phase: 'starting', button, box: boxes.remember(box, button), anchor, port, watch });
 
     /** @param {string} code */
     const fail = (code) => {
@@ -271,14 +342,18 @@
       const started = mine.phase !== 'starting';
       end();
       // Nothing was recorded yet, so the site's own dictation can still do it.
-      if (!started && button) replay(button, rect);
-      else if (!SILENT.includes(code)) say(code in MESSAGES ? code : 'failed', anchor);
+      if (!started) replay(button, rect);
+      // Once it records, Verenu's pill also says what went wrong inside Verenu.
+      if (!SILENT.includes(code) && !(started && code === 'internal')) say(code in MESSAGES ? code : 'failed', anchor);
     };
     port.onMessage.addListener((/** @type {any} */ message) => {
       if (dictation !== mine) return;
       if (message.state === 'done') message.text.trim() ? finish(mine, message.text) : fail('no_speech');
-      else if (message.state === 'asking') indicator.show({ anchor, state: 'starting', text: 'Answer in the Verenu window' });
-      else if (message.state === 'recording' || message.state === 'processing') setPhase(mine, message.state);
+      else if (message.state === 'asking') mine.asking = true;
+      else if (message.state === 'recording' || message.state === 'processing') {
+        // Let go before Verenu answered: it is about to stop.
+        if (mine.phase !== 'processing') mine.phase = message.state;
+      }
       else fail(message.code);
     });
     port.onDisconnect.addListener(() => {
@@ -287,24 +362,16 @@
     });
   }
 
-  /** @param {Dictation} d @param {'recording' | 'processing'} phase */
-  function setPhase(d, phase) {
-    d.phase = phase;
-    const recording = phase === 'recording';
-    indicator.show({
-      anchor: d.anchor, state: phase, text: recording ? 'Verenu is recording' : 'Verenu is writing', gone: end,
-      actions: recording ? [['Stop', stop], ['Cancel', end]] : [['Cancel', end]],
-    });
-  }
-
-  function stop() {
-    if (dictation?.phase !== 'recording') return;
-    setPhase(dictation, 'processing');
+  /** @param {boolean} [early] also before Verenu answered. Without it, that is the second half of a double click. */
+  function stop(early = false) {
+    if (!dictation || !(dictation.phase === 'recording' || (early && dictation.phase === 'starting'))) return;
+    dictation.phase = 'processing';
     dictation.port.postMessage({ type: 'stop' });
   }
 
   /** Closing the port cancels whatever is still running. */
   function end() {
+    clearInterval(dictation?.watch);
     dictation?.port.disconnect();
     dictation = null;
     indicator.hide();
@@ -322,7 +389,7 @@
     } catch {}
     if (complete) return;
     indicator.show({
-      anchor: d.anchor, state: 'message', text: 'Not all of the text reached the box.',
+      anchor: d.anchor, text: 'Not all of the text reached the box.',
       actions: [['Copy text', () => {
         if (copy(text)) indicator.hide();
       }], ['Close', indicator.hide]],
@@ -348,7 +415,7 @@
   /** @param {string} code @param {() => DOMRect} anchor */
   function say(code, anchor) {
     clearTimeout(messageTimer);
-    indicator.show({ anchor, state: 'message', text: MESSAGES[code], actions: [['Close', indicator.hide]] });
+    indicator.show({ anchor, text: MESSAGES[code], actions: [['Close', indicator.hide]] });
     messageTimer = setTimeout(() => dictation || indicator.hide(), 6000);
   }
 
@@ -367,15 +434,15 @@
     target.dispatchEvent(new PointerEvent('click', pointerInit));
   }
 
-  // --- The keyboard command and the popup's button ---
+  /** For the tests. */
+  V.phase = () => dictation?.phase ?? '';
 
   chrome.runtime.onMessage.addListener((message, sender) => {
-    if (sender.id !== chrome.runtime.id || message.type !== 'dictate') return;
-    if (dictation) return stop();
-    const active = document.activeElement;
-    // Every frame gets this message. Only the one that has the caret answers.
-    if (boxes.topDocument() !== document || (!document.hasFocus() && window.parent !== window)) return;
-    if (active?.localName === 'iframe' && !boxes.focused()) return;
-    start(null);
+    if (sender.id !== chrome.runtime.id || message.type !== 'changed') return;
+    const wasUsed = decidedAt > -Infinity;
+    mode = 'off';
+    state = '';
+    decidedAt = askedAt = stateAt = -Infinity;
+    if (wasUsed) refreshMode(0, true);
   });
 })();

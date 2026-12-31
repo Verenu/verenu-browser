@@ -34,7 +34,7 @@ export async function launch({ grant = ['https://*/*', 'http://*/*'], sites = {}
   const dir = mkdtempSync(join(RESULTS, 'profile-'));
   const profile = join(dir, 'profile');
   const extension = join(dir, 'extension');
-  cpSync(join(HERE, '../extension'), extension, { recursive: true });
+  cpSync(process.env.EXTENSION_DIR ?? join(HERE, '../extension'), extension, { recursive: true });
   const manifest = JSON.parse(readFileSync(join(extension, 'manifest.json'), 'utf8'));
   writeFileSync(join(extension, 'manifest.json'), JSON.stringify({ ...manifest, host_permissions: grant }));
 
@@ -68,7 +68,7 @@ export async function launch({ grant = ['https://*/*', 'http://*/*'], sites = {}
   const reset = async () => {
     control();
     await (await worker()).evaluate(() => chrome.storage.session.clear());
-    await store({ sites, ...(connected ? { token: 'ab'.repeat(32), paired: true } : { token: null, paired: null }) });
+    await store({ sites, settings: null, ...(connected ? { token: 'ab'.repeat(32), paired: true } : { token: null, paired: null }) });
   };
   await reset();
 
@@ -85,11 +85,6 @@ export async function launch({ grant = ['https://*/*', 'http://*/*'], sites = {}
       return (await worker()).evaluate(`chrome.scripting.executeScript({
         target: { tabId: ${tabId}, allFrames: true }, args: ${JSON.stringify(params)}, func: ${func},
       }).then((run) => run.map((r) => ({ frame: r.frameId, value: r.result })))`);
-    },
-    /** What the keyboard command does. Scripts cannot press browser shortcuts. */
-    async command(page) {
-      const sw = await worker();
-      await sw.evaluate((id) => chrome.commands.onCommand.dispatch('dictate', { id }), await tabOf(sw, page));
     },
     /** The toolbar popup as it looks over `page`. Headless Chromium has no toolbar, so it opens in a tab and is told which tab is active. */
     async popup(page) {

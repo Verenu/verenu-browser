@@ -8,6 +8,7 @@
 // The rules, in order (see `judge` in detect.js):
 //   0. Visible text that is a sentence, or says something else: not ours. A
 //      START name next to a microphone counts as no name.
+//   0b. The whole name is one of HOLD: ours, next to a text box. See there.
 //   1. A NEVER phrase in the name or the visible text: not ours.
 //   2. A DICTATE phrase in the name: ours.
 //   3. A NEVER_IDS word in an id, class, test id or icon name: not ours.
@@ -79,7 +80,28 @@
   ];
 
   // Whole names that say nothing about what is started.
-  const START = ['start', 'start stop', 'start pause'];
+  const START = [
+    'start', 'start stop', 'start pause', 'speak', 'speak now', 'start listening', 'sprechen', 'jetzt sprechen', 'parler', 'hablar',
+    'falar', 'parla', 'spreken', 'говорить', '話す', '说话', '說話', '말하기',
+  ];
+
+  // How a name ends that says whether something is on, such as "Microphone on". That is a switch, not a start.
+  const STATE = [
+    ' on ', ' off ', ' ein ', ' an ', ' aus ', ' active ', ' desactive ', ' activado ', ' desactivado ', ' ativado ', ' desativado ',
+    ' attivo ', ' disattivato ', ' aan ', ' uit ', ' включен ', ' выключен ', 'オン ', 'オフ ', '开 ', '关 ', '켜짐 ', '꺼짐 ',
+  ];
+
+  // Whole names of a button that records speech while it is held. Claude names its dictation like this. "Record"
+  // in any other name stays in NEVER: it is a voice message, a screen recorder or a voice memo. "Hold to talk" is a
+  // walkie-talkie or a call. These names say as little as a drawing of a microphone, so the box must be close by.
+  const HOLD = [
+    'hold to record', 'press and hold to record', 'press hold to record', 'click and hold to record', 'tap and hold to record',
+    'touch and hold to record', 'long press to record', 'hold to speak', 'press and hold to speak', 'click and hold to speak',
+    'gedrückt halten zum aufnehmen', 'zum aufnehmen gedrückt halten', 'maintenir pour enregistrer', 'appuyer et maintenir pour enregistrer',
+    'appuyez et maintenez pour enregistrer', 'maintenez appuyé pour enregistrer', 'mantén pulsado para grabar', 'mantén presionado para grabar',
+    'mantener pulsado para grabar', 'pressione e segure para gravar', 'segure para gravar', 'tieni premuto per registrare',
+    'tekan dan tahan untuk merekam', '長押しして録音', '長押しで録音', '길게 눌러 녹음', '길게 눌러서 녹음', '按住以录音', '按住以錄音',
+  ];
 
   const NEVER = [
     // What to do with text that is already there
@@ -136,7 +158,7 @@
     ' dictat', ' speech to text', ' speechtotext', ' stt ', ' voice input', ' voiceinput', ' voice typing', ' voice to text',
     ' voice search', ' voicesearch', ' search by voice', ' speech input', ' speech recogni', ' voice recognition',
   ];
-  const MIC_IDS = [' mic ', ' microphone', ' keyboard voice ', ' mikrofon', ' voice '];
+  const MIC_IDS = [' mic ', ' microphone', ' keyboard voice ', ' anticon audio ', ' mikrofon', ' voice '];
   const NEVER_IDS = [
     ' mute', ' unmute', ' muted', ' mic off', ' microphone off', ' mic slash', ' microphone slash', ' voice mode', ' voicemode',
     ' voice message', ' voice note', ' voice chat', ' voice call', ' video call', ' call controls', ' audio message', ' record',
@@ -174,6 +196,6 @@
 
   globalThis.verenu ??= /** @type {any} */ ({});
   globalThis.verenu.rules = {
-    DICTATE, MICROPHONE, START, NEVER, CALL_CONTROLS, DICTATE_IDS, MIC_IDS, NEVER_IDS, ICON_TEXT, ICON_PATHS, SITES,
+    DICTATE, MICROPHONE, START, STATE, HOLD, NEVER, CALL_CONTROLS, DICTATE_IDS, MIC_IDS, NEVER_IDS, ICON_TEXT, ICON_PATHS, SITES,
   };
 })();

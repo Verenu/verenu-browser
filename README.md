@@ -1,26 +1,47 @@
 # Verenu for Chrome
 
-Many sites have their own dictation button. This extension makes that button use
-[Verenu](https://github.com/Verenu/Verenu) on your computer instead: click it, speak, click it
-again, and the text goes into the site's text box. Press Escape to cancel.
+Dictate on websites with [Verenu](https://github.com/Verenu/Verenu) on your own computer.
 
-If Verenu is not running, not connected or busy, the button does what the site made it do.
+Click the dictation button that a site already has. Verenu does the dictation instead of the site. Click it again to
+stop, and the text goes into the text box that belongs to the button. Press Escape to cancel. You can also hold the
+button while you speak and let go to stop. Verenu's own pill shows the recording, with cancel and finish.
 
-## Install
+The extension adds nothing to a page. On a site without a dictation button, use Verenu's own hotkey.
 
-1. You need a Verenu version with dictation for other apps.
-2. Open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and pick the
-   `extension` folder of this repository. There is nothing to build. Keep the folder: Chrome loads the
-   extension from it.
-3. Click the Verenu icon in the toolbar, then **Connect**. The window shows the extension's ID. Copy it,
-   and in Verenu add it under **Settings > Integrations > Browser apps**.
-4. Choose **Try again**. Verenu shows a code. Approve if it is the same as the one in the Chrome window.
-5. On a site with a dictation button, open the popup and choose **Turn on for this site**. You can
-   also turn it on for all sites. Then you are asked once per site, in a window of the extension,
-   before the first recording there.
+If Verenu is closed, not connected or busy, a short message says so. The site's own button then does what the
+site made it do.
 
-For a page without a dictation button, click in a text box and use **Dictate into the text box** in the
-popup, or give the command a shortcut at `chrome://extensions/shortcuts`. It has none by default.
+## Install in Ardia
+
+1. You need a Verenu version with dictation for other apps. Open Ardia once before you connect, so that Verenu
+   can find its profile.
+2. Open `ardia://extensions`, turn on **Developer mode**, choose **Load unpacked** and pick the `extension`
+   folder of this repository. There is nothing to build. Keep the folder: Ardia loads the extension from it.
+3. Open the extension. In Ardia it is behind the site controls button at the right end of the address bar.
+   Choose **Connect** and copy the ID that it shows.
+4. In Verenu, open **Settings > Integrations > Browser apps** and add the ID. It stays the same when you update or
+   move the extension, so you do this once.
+5. Back in the browser, choose **Try again**. Verenu shows a code. Allow it if it is the same as the one in the
+   browser window.
+6. Open a website, open the extension again, and choose **All sites**, or turn on only this site. A small window
+   opens. Choose **Continue**, then **Allow** in the browser's own question.
+
+If Verenu does not list Ardia yet, step 4 still works when Verenu also finds Google Chrome: Ardia reads the
+file that Verenu writes for Chrome. You do not need to restart Ardia.
+
+In Chrome, Chromium, Brave, Edge and Vivaldi the steps are the same, but the page is `chrome://extensions` and the
+icon is in the toolbar.
+
+Tabs that are already open work without a refresh. After you update the files with `git pull`, press the reload button
+of the extension on `ardia://extensions`.
+
+## Choices in the popup
+
+| Choice | What it does |
+|---|---|
+| **Turn on for** this site | Uses Verenu on this site. Off always wins, also with **All sites**. |
+| **Ask on each site** | The default. You turn on each site yourself. |
+| **All sites** | The browser asks once for every site. After that nothing asks again, so a bad site could disguise its button and get the text of what you say. |
 
 ## Permissions
 
@@ -29,7 +50,7 @@ popup, or give the command a shortcut at `chrome://extensions/shortcuts`. It has
 | `nativeMessaging` | To talk to Verenu. It is the only way out of the extension. |
 | `storage` | To remember the connection and the sites you chose. |
 | `scripting` | To run on the sites you turned on, and on no others. |
-| `activeTab` | To see which site you are on when you open the popup, and to dictate there on request without a lasting permission. |
+| `activeTab` | To see which site you are on when you open the popup. |
 | `https://*/*`, `http://*/*` (optional) | Not asked at install. Chrome asks when you turn on a site, or all sites. |
 
 The extension does not run in Incognito, so it never remembers a site from there.
@@ -38,17 +59,20 @@ The extension does not run in Incognito, so it never remembers a site from there
 
 - There is no analytics, no remote code and no network request. For the extension's own pages and its service
   worker, the content security policy also blocks them.
-- A page cannot start a recording without your click or key press. It has to be on what looks like a dictation
-  button, and on a site you allowed. A site you allowed can still disguise its button, so only allow sites you
-  trust. An embedded frame from another site needs its own permission, for each
-  page it is embedded in.
+- A page cannot start a recording without your click or key press. It has to be on
+  what looks like a dictation button, on a site you allowed. A site you allowed can still disguise its button, so
+  only allow sites you trust.
+- With **Ask on each site**, an embedded frame from another site needs its own permission, for each page it is
+  embedded in. With **All sites**, frames may use Verenu too. A site that is off is off as a frame as well.
 - The site gets the text you dictate there, like text you type. It arrives in the text box, always as plain text.
 - The access token stays in the extension's service worker. Content scripts and pages cannot read it.
 - The page must not have moved the button under the pointer, moved the focus to it, or made it see-through
-  over another button. If it hides or removes our recording pill, the recording is cancelled.
+  over another button.
+- On a site where Verenu is on, the popup looks up the background color behind its corners. It reads nothing else there.
 - Text never goes into a box the user cannot see, such as one in a closed drawer. If the box is gone when the
-  text arrives, the pill offers **Copy text**.
-- Verenu shows its recording pill, with the site's name, for as long as it records. A site whose name Verenu
+  text arrives, a message offers **Copy text**.
+- Verenu shows its recording pill for as long as it records, and names the site when it starts. No page and no setting can hide it,
+  and without it Verenu does not record. A site whose name Verenu
   cannot show, such as one with an underscore or a bare IPv6 address, keeps its own dictation.
 
 ## How it works
@@ -62,14 +86,23 @@ text box <------ insert.js <----------- text                    com.verenu.dicta
 - `content/rules.js` is the list of words, ids and drawings that make a dictation button, and what must
   be left alone: mute buttons, voice messages, live conversation, music recognition. Add exceptions for a
   site to `SITES` at its end. `detect.js` applies the rules.
-- `content/boxes.js` picks the text box and finds it again if the page replaces it.
+  A button named "Press and hold to record", as in Claude Duet, only counts by its exact name (`HOLD`) and beside a text
+  box. "Record" by itself never does.
+- `content/boxes.js` picks the text box that belongs to the button and finds it again if the page replaces it. A box
+  with a dictation button of its own is never picked for another button. The box that had focus last only decides
+  between boxes that are about equally near.
 - `content/insert.js` inserts the text and checks that it arrived. Rich editors get a paste event, because
   `insertText` breaks some of them. Plain fields get `insertText`, which keeps undo.
 - `content/main.js` decides about a click at once, from a state that is refreshed while the pointer is on
   a button. From the first event on, the site sees either the whole click or none of it. If Verenu cannot
   start after all, the site gets the click again.
-- `background/sites.js` holds the choices per site. `background/native.js` opens the connection when it is
-  needed and closes it after 30 seconds. Closing it makes Verenu cancel whatever we started.
+  A press that lasts a quarter of a second starts at once. If it lasted half a second, letting go stops.
+- `pages/allow.js` asks for the browser's permission from a window of its own. Asked from the popup, the question
+  opens under the popup, and in Ardia sometimes in a hidden window that nobody can answer.
+- `pages/corners.js` rounds the popup. Ardia up to 0.2.53 leaves its corners square on Wayland. A popup cannot be
+  see-through there, so its corners get the color of the website behind them.
+- `background/sites.js` holds the choices. `background/native.js` opens the connection when it is needed and closes it after 30 seconds. Closing it makes Verenu cancel whatever
+  we started.
 
 ## Development
 
@@ -80,6 +113,7 @@ npm install
 npm run typecheck        # needs tsc-rs; `npx -p typescript tsc -p .` does the same
 npm test                 # unit tests, then all browser tests, with a fake Verenu
 npm run results          # browser tests, and writes docs/RESULTS.md and docs/results.json
+npm run bench            # scores site-like pages; -- --holdout scores the fifth we never tune on
 node test/run.mjs Quill  # only the checks that match
 npm run survey -- https://example.com   # try public sites
 ```
@@ -100,20 +134,22 @@ A new editor or widget needs a page in `test/pages`, a line in `test/patterns.mj
 - Chrome and Chromium installed through Flatpak or Snap cannot start Verenu's helper.
 - Google Docs and other editors that draw their text on a canvas are not supported. If there is no real
   text box, the site keeps its button.
-- The first tap on a touch screen, or a click made faster than Verenu can answer, can still reach the site's
-  own dictation.
+- The first tap on a touch screen can still reach the site's own dictation.
 - When the click is given back to the site it is a scripted click. A site that insists on real clicks ignores
   it, and you have to click again.
 - A button that only shows a microphone, without a word or id about dictation, is used only if there is a
   text box close to it. Pages about microphone icons can still have such buttons.
+- A chat site whose button for voice messages is named exactly "Press and hold to record" gets Verenu too. Turn that site
+  off in the popup to get its button back.
 - With the keyboard, the button works after you moved to it with Tab or an arrow key, not when the page put
   the focus there.
 - A site you allowed could paint a picture over its own button so that you do not know what you click. Verenu's
   pill still shows that it records.
 - Text that a site cannot take, for example more than a field's maximum length, is offered with a
-  **Copy text** button.
+  **Copy text** button. So is text whose box is gone.
 - Plate drops the spaces around the text, so it can run into the word next to it.
 - If you close the question about a site without an answer, clicks there go to the site for a minute.
-- Turning off all sites also takes back the permission for single sites. Chrome does that; turn them on again
-  in the popup.
-- A frame from another site only works if you turned on all sites, or that site as well.
+- Going back from **All sites** also takes back the permission for single sites. The browser does that; turn them on
+  again in the popup.
+- In Ardia up to 0.2.53 on Wayland, the popup's corners stay square on pages where Verenu is off or cannot run.
+- A frame from another site only works with **All sites**, or if you turned on that site as well.
